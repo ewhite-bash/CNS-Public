@@ -148,6 +148,14 @@ class TestChatGPT(Base):
         self.assertEqual(e["source"], {"source": "local", "path": "./plugins/test-helper"})
         self.assertEqual(e["policy"], {"installation": "AVAILABLE", "authentication": "ON_INSTALL"})
 
+    def test_chatgpt_upload_zip_is_the_plugin_alone(self):
+        # ChatGPT's Upload plugin archive refused a zip that also held a marketplace file (2026-12-08).
+        import zipfile
+        names = zipfile.ZipFile(self.out / "chatgpt/test-helper-chatgpt-upload.zip").namelist()
+        self.assertIn("plugin.json", names)
+        self.assertTrue(any(n.startswith("skills/") and n.endswith("/SKILL.md") for n in names))
+        self.assertFalse([n for n in names if "marketplace" in n or n.startswith((".agents/", ".claude-plugin/"))])
+
     def test_codex_install(self):
         if not shutil.which("codex"):
             print("SKIP codex install test: codex not on PATH")

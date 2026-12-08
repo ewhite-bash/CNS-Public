@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from .. import brand
-from . import clip, fresh, listing, put, put_json, put_skill
+from . import clip, fresh, listing, put, put_json, put_skill, zip_tree
 
 SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 
@@ -32,13 +32,16 @@ def build(ctx, out):
         "plugins": [{"name": ctx.slug, "source": {"source": "local", "path": f"./plugins/{ctx.slug}"},
                      "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
                      "category": "Productivity"}]})
+    # ChatGPT's "Upload plugin archive" rejects an archive that also holds a marketplace file
+    # ("Expected a single plugin archive", checked 2026-12-08), so the upload zip is the plugin alone.
+    zip_tree(plug, root / f"{ctx.slug}-chatgpt-upload.zip", "")
     put(root / "INSTALL.md",
-        f"# Install in the ChatGPT desktop app or Codex\n\nMade with {brand.NAME} ({brand.HOMEPAGE}).\n\n"
-        "1. Keep this folder somewhere permanent.\n"
-        f"2. Codex: `codex plugin marketplace add <this folder>` then `codex plugin add {ctx.slug}@{ctx.slug}-marketplace`.\n"
-        "   ChatGPT app: add a local marketplace from this folder if your plan shows Plugins.\n"
-        "3. The plugin starts private. Custom actions are not carried; see REPORT.md.\n"
-        "No Plugins on your plan? Use the chatgpt-project folder instead.\n")
+        f"# Install in ChatGPT or Codex\n\nMade with {brand.NAME} ({brand.HOMEPAGE}).\n\n"
+        f"ChatGPT: Plugins > Add > Upload plugin archive, choose `{ctx.slug}-chatgpt-upload.zip`, then Add plugin "
+        "and Install plugin. It is private to you.\n\n"
+        f"Codex: keep this folder somewhere permanent, then `codex plugin marketplace add <this folder>` and "
+        f"`codex plugin add {ctx.slug}@{ctx.slug}-marketplace`.\n\n"
+        "Custom actions are not carried; see REPORT.md. No Plugins on your plan? Use the chatgpt-project folder.\n")
     kit = Path(out) / "chatgpt-project"
     fresh(kit)
     put(kit / "instructions.txt", ctx.a["instructions"].encode("utf-8"))

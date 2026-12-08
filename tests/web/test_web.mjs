@@ -57,6 +57,11 @@ for (const k of skills) {
 const refs = Object.keys(z).filter(k => k.includes('/references/') || k.startsWith('chatgpt-project/knowledge/'));
 assert.ok(refs.length >= 6);
 for (const k of refs) assert.deepEqual(z[k], Buffer.from(kbytes), 'knowledge ' + k);
+const upKey = Object.keys(z).find(k => k.endsWith('-chatgpt-upload.zip'));
+assert.ok(upKey, 'chatgpt upload zip');
+const up = Object.keys(unzip(z[upKey]));
+assert.ok(up.includes('plugin.json') && up.some(k => k.startsWith('skills/') && k.endsWith('/SKILL.md')), 'upload zip layout ' + up);
+assert.ok(!up.some(k => k.includes('marketplace') || k.startsWith('.agents/')), 'upload zip has no marketplace');
 const rep = z['REPORT.md'].toString('utf8');
 assert.match(rep, /\| actions \| needs-rebuild \|/);
 assert.match(rep, /Needs rebuild: actions/);

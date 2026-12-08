@@ -70,7 +70,8 @@ def zip_tree(src, dest, arc_root):
     with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
         for p in sorted(Path(src).rglob("*")):
             if p.is_file():
-                zi = zipfile.ZipInfo(f"{arc_root}/{p.relative_to(src).as_posix()}", (2026, 1, 1, 0, 0, 0))
+                rel = p.relative_to(src).as_posix()
+                zi = zipfile.ZipInfo(f"{arc_root}/{rel}" if arc_root else rel, (2026, 1, 1, 0, 0, 0))
                 zi.compress_type = zipfile.ZIP_DEFLATED
                 zi.external_attr = 0o644 << 16
                 z.writestr(zi, p.read_bytes())

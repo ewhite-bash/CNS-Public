@@ -19,7 +19,8 @@ Runs on your computer. Nothing is uploaded. No account. MIT licensed. Made by Cl
 | No install | Open `web/index.html` in any browser (works offline). |
 | Claude Code | `/plugin marketplace add ewhite-bash/CNS-Public` then `/plugin install assistant-mover@assistant-mover-marketplace` |
 | Claude.ai | Customize > Skills > upload a skill folder from `skills/` as a zip |
-| Codex / ChatGPT plugins | `codex plugin marketplace add <this repo>` then `codex plugin add assistant-mover@assistant-mover-marketplace` |
+| ChatGPT | Plugins > Add > Upload plugin archive, choose `assistant-mover-chatgpt-plugin.zip` (build it with `python3 scripts/build_plugin.py --zip dist`) |
+| Codex | `codex plugin marketplace add ewhite-bash/CNS-Public` then `codex plugin add assistant-mover@assistant-mover-marketplace` |
 | Gemini CLI | `gemini extensions install https://github.com/ewhite-bash/CNS-Public` |
 | GitHub Copilot, Cursor | copy folders from `skills/` into `.github/skills/` or `.cursor/skills/` |
 | Any other chat app | `python3 -m mover build ... --targets paste`, then paste the pack as the first message |

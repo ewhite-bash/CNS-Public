@@ -35,5 +35,20 @@ class PluginTests(unittest.TestCase):
             self.assertIn("Use when", desc, d.name)
 
 
+    def test_upload_zips(self):
+        import tempfile, zipfile
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import build_plugin
+        with tempfile.TemporaryDirectory() as d:
+            build_plugin.build_zips(d)
+            gpt = zipfile.ZipFile(Path(d) / "assistant-mover-chatgpt-plugin.zip").namelist()
+            cl = zipfile.ZipFile(Path(d) / "assistant-mover-claude-plugin.zip").namelist()
+        n = len(list((ROOT / "skills").glob("*/SKILL.md")))
+        self.assertEqual(gpt[0], "plugin.json")
+        self.assertFalse([x for x in gpt if x.startswith((".agents/", ".claude-plugin/"))])
+        self.assertEqual(len([x for x in gpt if x.endswith("/SKILL.md")]), n)
+        self.assertIn(".claude-plugin/plugin.json", cl)
+        self.assertEqual(len([x for x in cl if x.endswith("/SKILL.md")]), n)
+
 if __name__ == "__main__":
     unittest.main()

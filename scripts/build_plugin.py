@@ -64,5 +64,32 @@ def main():
     print(f"built {len(names)} skills: {', '.join(names)}")
 
 
+CHATGPT_FILES = ("plugin.json", "README.md", "LICENSE")
+CLAUDE_FILES = (".claude-plugin/plugin.json", ".claude-plugin/marketplace.json", "README.md", "LICENSE")
+
+
+def _zip(dest, names):
+    import zipfile
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
+        for n in names:
+            zi = zipfile.ZipInfo(n, (2026, 1, 1, 0, 0, 0))
+            zi.compress_type = zipfile.ZIP_DEFLATED
+            zi.external_attr = 0o644 << 16
+            z.writestr(zi, (ROOT / n).read_bytes())
+
+
+def build_zips(out):
+    """Directory-upload zips. ChatGPT's "Upload plugin archive" rejects an archive that also holds a
+    marketplace file ("Expected a single plugin archive", checked 2026-12-08), so its zip is the plugin alone."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    skill_files = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "skills").rglob("*") if p.is_file())
+    _zip(out / f"{SLUG}-chatgpt-plugin.zip", list(CHATGPT_FILES[:1]) + skill_files + list(CHATGPT_FILES[1:]))
+    _zip(out / f"{SLUG}-claude-plugin.zip", list(CLAUDE_FILES[:2]) + skill_files + list(CLAUDE_FILES[2:]))
+    return out
+
+
 if __name__ == "__main__":
     main()
+    if "--zip" in sys.argv:
+        print("zips in", build_zips(sys.argv[sys.argv.index("--zip") + 1]))

@@ -438,7 +438,11 @@ td{overflow-wrap:anywhere}.warn{border:2px solid #b45309;border-radius:8px;paddi
         putSkill("chatgpt/plugins/" + slug + "/skills/" + slug);
         pj("chatgpt/.agents/plugins/marketplace.json", { name: slug + "-marketplace", plugins: [{ name: slug, source: { source: "local", path: "./plugins/" + slug },
           policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" }, category: "Productivity" }] });
-        put("chatgpt/INSTALL.md", "# Install in the ChatGPT desktop app or Codex\n\nMade with " + NAME + " (" + HOMEPAGE + ").\n\n1. Keep this folder somewhere permanent.\n2. Codex: `codex plugin marketplace add <this folder>` then `codex plugin add " + slug + "@" + slug + "-marketplace`.\n   ChatGPT app: add a local marketplace from this folder if your plan shows Plugins.\n3. The plugin starts private. Custom actions are not carried; see REPORT.md.\nNo Plugins on your plan? Use the chatgpt-project folder instead.\n");
+        // ChatGPT's Upload plugin archive refuses an archive that also holds a marketplace file (2026-12-08).
+        var pre = P + "chatgpt/plugins/" + slug + "/";
+        put("chatgpt/" + slug + "-chatgpt-upload.zip", zip(E.filter(function (e) { return e.path.indexOf(pre) === 0; })
+          .map(function (e) { return { path: e.path.slice(pre.length), data: e.data }; })));
+        put("chatgpt/INSTALL.md", "# Install in ChatGPT or Codex\n\nMade with " + NAME + " (" + HOMEPAGE + ").\n\nChatGPT: Plugins > Add > Upload plugin archive, choose `" + slug + "-chatgpt-upload.zip`, then Add plugin and Install plugin. It is private to you.\n\nCodex: keep this folder somewhere permanent, then `codex plugin marketplace add <this folder>` and `codex plugin add " + slug + "@" + slug + "-marketplace`.\n\nCustom actions are not carried; see REPORT.md. No Plugins on your plan? Use the chatgpt-project folder.\n");
       } else if (t === "chatgpt-project") {
         put("chatgpt-project/instructions.txt", enc.encode(a.instructions));
         files.forEach(function (f) { put("chatgpt-project/knowledge/" + f.name, f.bytes); });
