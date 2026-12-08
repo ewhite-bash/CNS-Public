@@ -1,0 +1,6 @@
+{
+  "name": "assistant-mover",
+  "version": "0.1.0",
+  "description": "Move Custom GPTs and Gemini Gems into skills, find the work you repeat in your chat history, and keep one skills library that works in ChatGPT, Claude, Gemini, Copilot, Cursor, Codex and any chat app. Includes 10 ready-to-use business skills. Runs locally; nothing is uploaded.",
+  "contextFileName": "GEMINI.md"
+}

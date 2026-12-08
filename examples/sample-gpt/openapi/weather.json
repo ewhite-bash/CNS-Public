@@ -1,0 +1,35 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Weather",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://weather.example.com"
+    }
+  ],
+  "paths": {
+    "/forecast": {
+      "get": {
+        "operationId": "getForecast",
+        "summary": "Forecast for a site location",
+        "parameters": [
+          {
+            "name": "zip",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/alerts/{id}": {
+      "delete": {
+        "operationId": "dismissAlert",
+        "summary": "Dismiss a stored alert"
+      }
+    }
+  }
+}

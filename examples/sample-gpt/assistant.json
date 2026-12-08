@@ -1,0 +1,34 @@
+{
+  "source": "chatgpt-gpt",
+  "name": "Job Site Daily Report",
+  "description": "A GPT that turns site notes into a daily report.",
+  "instructions": "You write the Job Site Daily Report for a construction superintendent.\nAsk for: date, weather, crew count, work done, delays, safety notes.\nUse the template in the reference file. Keep it under one page.\nNever invent numbers. If a field is missing, write \"not provided\".\n",
+  "conversation_starters": [
+    "Write today's daily report",
+    "Summarize this week's delays",
+    "Check my notes for missing fields"
+  ],
+  "knowledge_files": [
+    {
+      "path": "knowledge/report-template.md",
+      "note": "The one-page report layout"
+    }
+  ],
+  "capabilities": {
+    "web_search": false,
+    "image_generation": true,
+    "code_execution": false,
+    "canvas": false
+  },
+  "actions": [
+    {
+      "name": "Weather Lookup",
+      "openapi_file": "openapi/weather.json",
+      "auth": "api_key",
+      "privacy_url": "https://example.com/privacy"
+    }
+  ],
+  "model": "example-model",
+  "shared": "link",
+  "has_unpublished_draft": false
+}

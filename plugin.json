@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "assistant-mover",
+  "version": "0.1.0",
+  "description": "Move Custom GPTs and Gemini Gems into skills, find the work you repeat in your chat history, and keep one skills library that works in ChatGPT, Claude, Gemini, Copilot, Cursor, Codex and any chat app. Includes 10 ready-to-use business skills. Runs locally; nothing is uploaded.",
+  "author": {
+    "name": "CloudNSite LLC"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Assistant Mover",
+        "shortDescription": "Your AI skills, in every AI",
+        "longDescription": "Move Custom GPTs and Gemini Gems into skills, find the work you repeat in your chat history, and keep one skills library that works in ChatGPT, Claude, Gemini, Copilot, Cursor, Codex and any chat app. Includes 10 ready-to-use business skills. Runs locally; nothing is uploaded.",
+        "developerName": "CloudNSite LLC",
+        "category": "Productivity",
+        "capabilities": [
+          "Move a Custom GPT or Gem into a skill",
+          "Turn repeated chat work into skills",
+          "Ten ready-to-use business skills",
+          "One skills library for every AI"
+        ],
+        "defaultPrompt": [
+          "Move my Custom GPT into a skill",
+          "Find the work I repeat and make skills",
+          "Write a job site daily report"
+        ]
+      }
+    }
+  }
+}
