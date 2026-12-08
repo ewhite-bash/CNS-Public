@@ -1,0 +1,359 @@
+{
+ "note": "Fake data only. expected/counts produced by mover.importers.redact via tests/web/gen_redact_cases.py.",
+ "cases": [
+  {
+   "name": "email",
+   "input": "mail jane.doe\u0040example.com now",
+   "expected": "mail [REDACTED-EMAIL] now",
+   "counts": {
+    "email": 1
+   }
+  },
+  {
+   "name": "phone",
+   "input": "call (404) 555-0134 or 404-555-0199 or +1 404.555.0123",
+   "expected": "call [REDACTED-PHONE] or [REDACTED-PHONE] or [REDACTED-PHONE]",
+   "counts": {
+    "phone": 3
+   }
+  },
+  {
+   "name": "ssn dashes",
+   "input": "ssn 123-45-6789",
+   "expected": "ssn [REDACTED-SSN]",
+   "counts": {
+    "ssn": 1
+   }
+  },
+  {
+   "name": "ssn bare",
+   "input": "ssn 123456789 ok",
+   "expected": "ssn [REDACTED-SSN] ok",
+   "counts": {
+    "ssn": 1
+   }
+  },
+  {
+   "name": "card",
+   "input": "card 4111 1111 1111 1111 exp",
+   "expected": "card [REDACTED-CARD] exp",
+   "counts": {
+    "card_number": 1
+   }
+  },
+  {
+   "name": "card dashes",
+   "input": "card 4111-1111-1111-1111.",
+   "expected": "card [REDACTED-CARD].",
+   "counts": {
+    "card_number": 1
+   }
+  },
+  {
+   "name": "card luhn invalid kept",
+   "input": "n 4111 1111 1111 1112 x",
+   "expected": "n 4111 1111 1111 1112 x",
+   "counts": {}
+  },
+  {
+   "name": "acct",
+   "input": "Acct. No. 000123456789 thanks",
+   "expected": "Acct. No. [REDACTED-ACCOUNT] thanks",
+   "counts": {
+    "account_number": 1
+   }
+  },
+  {
+   "name": "acct2",
+   "input": "account: 99887766",
+   "expected": "account: [REDACTED-ACCOUNT]",
+   "counts": {
+    "account_number": 1
+   }
+  },
+  {
+   "name": "routing",
+   "input": "routing 021000021",
+   "expected": "routing [REDACTED-ACCOUNT]",
+   "counts": {
+    "account_number": 1
+   }
+  },
+  {
+   "name": "iban",
+   "input": "IBAN GB82 WEST 1234 5698 7654 32",
+   "expected": "IBAN [REDACTED-ACCOUNT]",
+   "counts": {
+    "account_number": 1
+   }
+  },
+  {
+   "name": "sk",
+   "input": "key sk-a1b2c3d4e5f6g7h8i9j0",
+   "expected": "key [REDACTED-KEY]",
+   "counts": {
+    "api_key": 1
+   }
+  },
+  {
+   "name": "ghp",
+   "input": "ghp_AAAAAAAAAAAAAAAAAAAAAAAA",
+   "expected": "[REDACTED-KEY]",
+   "counts": {
+    "api_key": 1
+   }
+  },
+  {
+   "name": "xox",
+   "input": "xoxb-1234567890-abcdef",
+   "expected": "[REDACTED-KEY]",
+   "counts": {
+    "api_key": 1
+   }
+  },
+  {
+   "name": "akia",
+   "input": "AKIAABCDEFGHIJKLMNOP",
+   "expected": "[REDACTED-KEY]",
+   "counts": {
+    "api_key": 1
+   }
+  },
+  {
+   "name": "bearer",
+   "input": "Authorization: Bearer abcdef123456.xyz",
+   "expected": "Authorization: Bearer [REDACTED-TOKEN]",
+   "counts": {
+    "bearer": 1
+   }
+  },
+  {
+   "name": "jwt",
+   "input": "eyJhbGciOi.eyJzdWIiOiIx.SflKxwRJSMeKKF2QT4",
+   "expected": "[REDACTED-JWT]",
+   "counts": {
+    "jwt": 1
+   }
+  },
+  {
+   "name": "pem",
+   "input": "-----BEGIN PRIVATE KEY-----\nabc123\n-----END PRIVATE KEY-----",
+   "expected": "[REDACTED-PRIVATE-KEY]",
+   "counts": {
+    "private_key": 1
+   }
+  },
+  {
+   "name": "pem unterminated",
+   "input": "-----BEGIN RSA PRIVATE KEY-----\ntruncated body no end",
+   "expected": "[REDACTED-PRIVATE-KEY]",
+   "counts": {
+    "private_key": 1
+   }
+  },
+  {
+   "name": "password",
+   "input": "password = hunter2hunter",
+   "expected": "password = [REDACTED-SECRET]",
+   "counts": {
+    "secret_assignment": 1
+   }
+  },
+  {
+   "name": "secret",
+   "input": "client_secret: s3cr3tvalue",
+   "expected": "client_secret: [REDACTED-SECRET]",
+   "counts": {
+    "secret_assignment": 1
+   }
+  },
+  {
+   "name": "api key",
+   "input": "API_KEY=abc123def",
+   "expected": "API_KEY=[REDACTED-SECRET]",
+   "counts": {
+    "secret_assignment": 1
+   }
+  },
+  {
+   "name": "plain",
+   "input": "Write a weekly report for the account manager about 12 jobs.",
+   "expected": "Write a weekly report for the account manager about 12 jobs.",
+   "counts": {}
+  },
+  {
+   "name": "mixed",
+   "input": "Hi, I'm Bob (bob\u0040corp.example, 404-555-0100). Card 4111111111111111, ssn 987-65-4321, token: tok_abcdef",
+   "expected": "Hi, I'm Bob ([REDACTED-EMAIL], [REDACTED-PHONE]). Card [REDACTED-CARD], ssn [REDACTED-SSN], token: [REDACTED-SECRET]",
+   "counts": {
+    "secret_assignment": 1,
+    "email": 1,
+    "ssn": 1,
+    "card_number": 1,
+    "phone": 1
+   }
+  },
+  {
+   "name": "already redacted",
+   "input": "mail [REDACTED-EMAIL] and password: [REDACTED-SECRET]",
+   "expected": "mail [REDACTED-EMAIL] and password: [REDACTED-SECRET]",
+   "counts": {}
+  },
+  {
+   "name": "unicode",
+   "input": "caf\u00e9 \u65e5\u672c reach me at zo\u00eb\u0040caf\u00e9-co.example.org please",
+   "expected": "caf\u00e9 \u65e5\u672c reach me at zo\u00eb\u0040caf\u00e9-co.example.org please",
+   "counts": {}
+  },
+  {
+   "name": "uk phone intl",
+   "input": "ring +44 20 7946 0958 today",
+   "expected": "ring [REDACTED-PHONE] today",
+   "counts": {
+    "phone": 1
+   }
+  },
+  {
+   "name": "uk phone national",
+   "input": "ring 07700 900123 today",
+   "expected": "ring [REDACTED-PHONE] today",
+   "counts": {
+    "phone": 1
+   }
+  },
+  {
+   "name": "us bare 10 digit",
+   "input": "ring 4045550100 today",
+   "expected": "ring [REDACTED-PHONE] today",
+   "counts": {
+    "phone": 1
+   }
+  },
+  {
+   "name": "iban spaced",
+   "input": "pay GB82 WEST 1234 5698 7654 32 THANKS",
+   "expected": "pay [REDACTED-IBAN] THANKS",
+   "counts": {
+    "iban": 1
+   }
+  },
+  {
+   "name": "iban compact",
+   "input": "pay DE89370400440532013000 now",
+   "expected": "pay [REDACTED-IBAN] now",
+   "counts": {
+    "iban": 1
+   }
+  },
+  {
+   "name": "iban other country",
+   "input": "pay FR1420041010050500013M02606 now",
+   "expected": "pay [REDACTED-IBAN] now",
+   "counts": {
+    "iban": 1
+   }
+  },
+  {
+   "name": "iban bad checksum kept",
+   "input": "ref GB00 WEST 1234 5698 7654 32 kept",
+   "expected": "ref GB00 WEST 1234 5698 7654 32 kept",
+   "counts": {}
+  },
+  {
+   "name": "ssn spaces",
+   "input": "ssn 123 45 6789 here",
+   "expected": "ssn [REDACTED-SSN] here",
+   "counts": {
+    "ssn": 1
+   }
+  },
+  {
+   "name": "password is",
+   "input": "my password is hunter2 ok",
+   "expected": "my password is [REDACTED-SECRET] ok",
+   "counts": {
+    "secret_assignment": 1
+   }
+  },
+  {
+   "name": "pw colon",
+   "input": "pw: abc123 ok",
+   "expected": "pw: [REDACTED-SECRET] ok",
+   "counts": {
+    "secret_assignment": 1
+   }
+  },
+  {
+   "name": "passcode is",
+   "input": "the passcode is 4821",
+   "expected": "the passcode is [REDACTED-SECRET]",
+   "counts": {
+    "secret_assignment": 1
+   }
+  },
+  {
+   "name": "password is required kept",
+   "input": "the password is required",
+   "expected": "the password is required",
+   "counts": {}
+  },
+  {
+   "name": "google key",
+   "input": "key AIzaSyA-1234567890abcdefghijklmnopqrstu end",
+   "expected": "key [REDACTED-KEY] end",
+   "counts": {
+    "api_key": 1
+   }
+  },
+  {
+   "name": "github pat",
+   "input": "tok github_pat_11ABCDEFG0abcdefghij_klmnopqrstuvwxyz0123 end",
+   "expected": "tok [REDACTED-KEY] end",
+   "counts": {
+    "api_key": 1
+   }
+  },
+  {
+   "name": "basic auth",
+   "input": "Authorization: Basic dXNlcjpwYXNzd29yZA== end",
+   "expected": "Authorization: Basic [REDACTED-TOKEN] end",
+   "counts": {
+    "bearer": 1
+   }
+  },
+  {
+   "name": "ordinary numbers kept",
+   "input": "On 2024-03-15 we paid \u00241,234,567.89 for 12 units in 2023; epoch 1700000000; +5 points; 20240315",
+   "expected": "On 2024-03-15 we paid \u00241,234,567.89 for 12 units in 2023; epoch 1700000000; +5 points; 20240315",
+   "counts": {}
+  },
+  {
+   "name": "nine digit order number kept",
+   "input": "Order 123456789 shipped.",
+   "expected": "Order 123456789 shipped.",
+   "counts": {}
+  },
+  {
+   "name": "nine digit budget kept",
+   "input": "Budget 123456789 approved.",
+   "expected": "Budget 123456789 approved.",
+   "counts": {}
+  },
+  {
+   "name": "ssn label bare nine",
+   "input": "SSN: 123456789 on file",
+   "expected": "SSN: [REDACTED-SSN] on file",
+   "counts": {
+    "ssn": 1
+   }
+  },
+  {
+   "name": "social security number bare",
+   "input": "social security number 123456789",
+   "expected": "social security number [REDACTED-SSN]",
+   "counts": {
+    "ssn": 1
+   }
+  }
+ ]
+}

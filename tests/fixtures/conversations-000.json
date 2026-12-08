@@ -1,0 +1,87 @@
+[
+ {
+  "title": "b",
+  "create_time": 1760100000,
+  "mapping": {
+   "root": {
+    "id": "root",
+    "parent": null,
+    "message": null,
+    "children": [
+     "u1"
+    ]
+   },
+   "u1": {
+    "id": "u1",
+    "parent": "root",
+    "message": {
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1760100000,
+     "content": {
+      "parts": [
+       "draft change order letter"
+      ]
+     }
+    },
+    "children": [
+     "a1",
+     "ab1"
+    ]
+   },
+   "a1": {
+    "id": "a1",
+    "parent": "u1",
+    "message": {
+     "author": {
+      "role": "assistant"
+     },
+     "content": {
+      "parts": [
+       "ok"
+      ]
+     }
+    },
+    "children": [
+     "u2"
+    ]
+   },
+   "u2": {
+    "id": "u2",
+    "parent": "a1",
+    "message": {
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1760100000,
+     "content": {
+      "parts": [
+       {
+        "content_type": "text",
+        "text": "second turn kept"
+       }
+      ]
+     }
+    },
+    "children": []
+   },
+   "ab1": {
+    "id": "ab1",
+    "parent": "u1",
+    "message": {
+     "author": {
+      "role": "user"
+     },
+     "content": {
+      "parts": [
+       "ABANDONED BRANCH"
+      ]
+     }
+    },
+    "children": []
+   }
+  },
+  "current_node": "u2"
+ }
+]

@@ -1,0 +1,67 @@
+{
+  "name": "Starter pack",
+  "description": "Ten general business skills, construction-first, useful to any small business.",
+  "context": "context/business.md",
+  "skills": [
+    {
+      "id": "estimate-and-proposal-writer",
+      "name": "Estimate and Proposal Writer",
+      "path": "skills/estimate-and-proposal-writer/SKILL.md",
+      "description": "Turns scope notes and the user's own numbers into a clear estimate or proposal draft with scope, inclusions, exclusions, assumptions, schedule and terms. Use when the user says: write an estimate, draft a proposal, put together a quote, turn these notes into a bid letter."
+    },
+    {
+      "id": "change-order-letter",
+      "name": "Change Order Letter",
+      "path": "skills/change-order-letter/SKILL.md",
+      "description": "Drafts a change order letter that describes a change in scope, its cost and schedule effect, and the approval needed. Use when the user says: write a change order, the client wants extra work, document this scope change, we need approval for added work."
+    },
+    {
+      "id": "job-site-daily-report",
+      "name": "Job Site Daily Report",
+      "path": "skills/job-site-daily-report/SKILL.md",
+      "description": "Converts rough notes from the field into a tidy daily report covering weather, crew, work done, materials, delays, safety and next steps. Use when the user says: write my daily report, clean up today's site notes, daily log, end of day report."
+    },
+    {
+      "id": "rfp-bid-summary",
+      "name": "RFP and Bid Summary",
+      "path": "skills/rfp-bid-summary/SKILL.md",
+      "description": "Summarizes a solicitation, RFP or bid invitation into key dates, scope, requirements, submission rules and questions to ask. Use when the user says: summarize this RFP, what does this bid require, pull out the deadlines, bid or no bid checklist."
+    },
+    {
+      "id": "sop-writer",
+      "name": "SOP Writer",
+      "path": "skills/sop-writer/SKILL.md",
+      "description": "Turns a described or rambling process into a clear standard operating procedure with purpose, roles, steps, checks and exceptions. Use when the user says: write an SOP, document how we do this, turn this into a checklist, make a process guide for new hires."
+    },
+    {
+      "id": "meeting-to-action-items",
+      "name": "Meeting to Action Items",
+      "path": "skills/meeting-to-action-items/SKILL.md",
+      "description": "Turns meeting notes or a transcript into a short summary, decisions, and action items with owners and due dates. Use when the user says: summarize this meeting, pull out action items, who owns what, follow-up notes."
+    },
+    {
+      "id": "customer-reply-drafter",
+      "name": "Customer Reply Drafter",
+      "path": "skills/customer-reply-drafter/SKILL.md",
+      "description": "Drafts a clear, polite reply to a customer email, message or review in the business's tone. Use when the user says: reply to this customer, draft a response, answer this complaint, respond to this review."
+    },
+    {
+      "id": "invoice-follow-up",
+      "name": "Invoice Follow-Up",
+      "path": "skills/invoice-follow-up/SKILL.md",
+      "description": "Drafts payment reminder messages at the right level of firmness for an unpaid invoice. Use when the user says: chase this invoice, write a payment reminder, past due follow-up, collections email."
+    },
+    {
+      "id": "weekly-client-update",
+      "name": "Weekly Client Update",
+      "path": "skills/weekly-client-update/SKILL.md",
+      "description": "Writes a concise weekly status update for a client covering progress, upcoming work, issues and decisions needed. Use when the user says: write the weekly update, client status report, project update email, progress summary."
+    },
+    {
+      "id": "hiring-post-writer",
+      "name": "Hiring Post Writer",
+      "path": "skills/hiring-post-writer/SKILL.md",
+      "description": "Drafts a job posting or social post to recruit field or office staff, with duties, requirements and how to apply. Use when the user says: write a job ad, we are hiring, help me post a job, recruit a crew member."
+    }
+  ]
+}
