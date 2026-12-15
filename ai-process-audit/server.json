@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ewhite-bash/ai-process-audit",
+  "title": "AI Process Audit",
+  "description": "Audit a business process for AI: hours back, where to start, human checks.",
+  "repository": { "url": "https://github.com/ewhite-bash/CNS-Public", "source": "github", "subfolder": "ai-process-audit" },
+  "version": "0.1.0",
+  "websiteUrl": "https://cloudnsite.com/mini-assessment",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "cloudnsite-ai-process-audit",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

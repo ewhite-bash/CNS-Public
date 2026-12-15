@@ -376,6 +376,11 @@ class TestReleaseCheck(unittest.TestCase):
                 self.assertEqual(release_check.main(["x", d]), 1)
             self.assertNotIn(release_check.BANNED[-1], out.getvalue().lower())
 
+    def test_wage_band_allowed_price_still_fails(self):
+        self.assertEqual(release_check.scan_text("Under $25 an hour, $25 to $50 an hour"), [])
+        for t in ("Plan " + "$" + "999 a month", "$25 to $50 an hour then " + "$" + "999", "$" + "999 an hour"):
+            self.assertTrue(release_check.scan_text(t), t)
+
     def test_repo_is_clean(self):
         self.assertEqual(release_check.scan_tree(ROOT), [])
 
