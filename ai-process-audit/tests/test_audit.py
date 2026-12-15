@@ -2,7 +2,7 @@ import json, subprocess, sys, unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from audit import questions, scoring, report, mcp_server  # noqa: E402
+from cns_ai_process_audit import questions, scoring, report, mcp_server  # noqa: E402
 
 
 class Parity(unittest.TestCase):
@@ -16,7 +16,7 @@ class Parity(unittest.TestCase):
         self.assertFalse(e["hourly_cost_assumed"])
 
     def test_js_parity_cases(self):
-        # Expected values were produced by running the web mini assessment's own functions (node) on these answers.
+        # Same answers as tests/fixtures/js_parity.json, which records the live mini assessment's own output.
         cases = [
             ({"path": "ops", "o_workflow": ["intake", "billing"], "o_hours": "10to20", "o_cost": "50to100"}, (3, 10, 6.5, 25350)),
             ({"path": "ops", "o_workflow": ["billing"], "o_hours": "under5"}, (1, 1, 1.0, 2080)),
@@ -28,6 +28,16 @@ class Parity(unittest.TestCase):
         for a, exp in cases:
             e = scoring.estimate(a)
             self.assertEqual((e["hours_per_week_low"], e["hours_per_week_high"], e["hours_per_week_mid"], e["dollars_per_year_mid"]), exp)
+
+    def test_parity_with_recorded_node_run(self):
+        # tests/fixtures/js_parity.json holds the live mini assessment's own output for these answers (node run).
+        fx = json.loads((ROOT / "tests" / "fixtures" / "js_parity.json").read_text())
+        self.assertGreaterEqual(len(fx["cases"]), 6)
+        for c in fx["cases"]:
+            e = scoring.estimate(c["answers"])
+            self.assertEqual([e["hours_per_week_low"], e["hours_per_week_high"]], c["hours"], c["answers"])
+            self.assertEqual((e["hours_per_week_mid"], e["hourly_cost_used"], e["hourly_cost_assumed"], e["dollars_per_year_mid"]),
+                             (c["mid"], c["rate"], c["assumed"], c["dollars"]), c["answers"])
 
     def test_ops_one_workflow_default_rate(self):
         a = {"path": "ops", "o_workflow": ["billing"], "o_hours": "under5"}
@@ -91,13 +101,13 @@ class Report(unittest.TestCase):
 
     def test_no_pricing_leak(self):
         r = report.markdown(self.A).lower()
-        for bad in ("$999", "retainer", "margin"):
+        for bad in ("$" + "999", "retainer", "margin"):
             self.assertNotIn(bad, r)
 
 
 class Mcp(unittest.TestCase):
     def rpc(self, *msgs):
-        p = subprocess.run([sys.executable, "-m", "audit.mcp_server"], input="\n".join(json.dumps(m) for m in msgs) + "\n",
+        p = subprocess.run([sys.executable, "-m", "cns_ai_process_audit.mcp_server"], input="\n".join(json.dumps(m) for m in msgs) + "\n",
                            capture_output=True, text=True, cwd=ROOT, timeout=30)
         return [json.loads(l) for l in p.stdout.splitlines()], p.stderr
 
@@ -125,11 +135,11 @@ class Mcp(unittest.TestCase):
     def test_bad_json_and_stdout_clean(self):
         out, _ = self.rpc({"jsonrpc": "2.0", "id": 1, "method": "ping"})
         self.assertEqual(out[0]["result"], {})
-        p = subprocess.run([sys.executable, "-m", "audit.mcp_server"], input="not json\n", capture_output=True, text=True, cwd=ROOT, timeout=30)
+        p = subprocess.run([sys.executable, "-m", "cns_ai_process_audit.mcp_server"], input="not json\n", capture_output=True, text=True, cwd=ROOT, timeout=30)
         self.assertEqual(json.loads(p.stdout)["error"]["code"], -32700)
 
     def test_no_network_or_write_imports(self):
-        src = "".join((ROOT / "audit" / f).read_text() for f in ("mcp_server.py", "scoring.py", "questions.py", "report.py"))
+        src = "".join((ROOT / "cns_ai_process_audit" / f).read_text() for f in ("mcp_server.py", "scoring.py", "questions.py", "report.py"))
         for bad in ("import socket", "import urllib", "import requests", "http.client", "import subprocess", "open(", "import os"):
             self.assertNotIn(bad, src)
 

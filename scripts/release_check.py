@@ -15,6 +15,8 @@ MISSING_MSG = ("release_check: missing .release-terms.local (one private term pe
                "private-term screen did NOT run, so this is not a pass")
 ALLOWED_EMAIL = "info@cloudnsite.com"
 PRICE = re.compile(r"\$\s?\d")
+# A wage band the USER picks ("$25 to $50 an hour") is not a CloudNSite price; anything else still fails.
+HOURLY = re.compile(r"\$\s?\d[\d,.]*(?:\s+to\s+\$\s?\d[\d,.]*)?\s+(?:an|per|a)\s+hour")
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 HOMEPATH = re.compile(r"(?i)(/home/[A-Za-z0-9_.-]+|/Users/[A-Za-z0-9_.-]+|[A-Z]:\\Users\\|/mnt/[a-z]/Users)")
 SKIP_DIRS = {".git", "dist", "__pycache__", "docs"}  # docs/ holds the internal spec and is not shipped
@@ -27,10 +29,17 @@ def scan_text(text, name="<text>"):
         i = low.find(t)
         if i >= 0:
             hits.append(f"{name}: private term #{n} (line {text.count(chr(10), 0, i) + 1})")
-    for rx, label in ((PRICE, "price pattern"), (HOMEPATH, "absolute home path")):
-        m = rx.search(text)
-        if m:
-            hits.append(f"{name}: {label} '{m.group(0)}'")
+    covered = set()
+    for m in HOURLY.finditer(text):  # only plausible wages (up to $300 an hour) pass
+        amounts = [float(x.replace(",", "")) for x in re.findall(r"\$\s?(\d[\d,]*(?:\.\d+)?)", m.group(0))]
+        if amounts and max(amounts) <= 300:
+            covered.update(m.start() + n.start() for n in PRICE.finditer(m.group(0)))
+    m = next((x for x in PRICE.finditer(text) if x.start() not in covered), None)
+    if m:
+        hits.append(f"{name}: price pattern '{m.group(0)}'")
+    m = HOMEPATH.search(text)
+    if m:
+        hits.append(f"{name}: absolute home path '{m.group(0)}'")
     for m in EMAIL.finditer(text):
         if m.group(0).lower() != ALLOWED_EMAIL:
             hits.append(f"{name}: email '{m.group(0)}' (only {ALLOWED_EMAIL} is allowed)")

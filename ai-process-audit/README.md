@@ -5,7 +5,7 @@ mcp-name: io.github.ewhite-bash/ai-process-audit
 
 Audit one business process for AI in about ten questions. You get an estimate of hours and dollars that could come back, three places AI can help, the first workflow to start with, where a person should check the work, a data-risk check for healthcare, legal and finance, and a note on whether your systems are ready.
 
-Free, open source (MIT), from [CloudNSite](https://cloudnsite.com). It runs on your machine: no network calls, no files written, nothing stored or sent. The numbers are planning estimates from your own answers, not a promise.
+Free, open source (MIT), from [CloudNSite](https://cloudnsite.com). It runs on your machine: no network calls, nothing stored or sent. The MCP server reads and writes no files; the command line reads only the answers file you name. The numbers are planning estimates from your own answers, not a promise.
 
 ## Use it with an AI assistant (MCP server)
 

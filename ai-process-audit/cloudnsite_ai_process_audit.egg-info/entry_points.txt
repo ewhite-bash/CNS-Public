@@ -1,0 +1,3 @@
+[console_scripts]
+cns-ai-process-audit = cns_ai_process_audit.cli:main
+cns-ai-process-audit-mcp = cns_ai_process_audit.mcp_server:main

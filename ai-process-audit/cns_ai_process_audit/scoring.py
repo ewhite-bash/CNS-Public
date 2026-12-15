@@ -87,8 +87,10 @@ def estimate(a):
     return {"hours_per_week_low": lo, "hours_per_week_high": hi, "hours_per_week_mid": mid_r,
             "hourly_cost_used": rate, "hourly_cost_assumed": assumed,
             "dollars_per_year_mid": jsround(mid_r * WEEKS * rate),
-            "note": ("Assumes $%d an hour because the cost question was not answered." % rate) if assumed
-                    else "Uses your hourly cost answer.",
+            "note": (("Assumes $%d an hour: the growth questions do not ask for an hourly cost." % rate)
+                     if assumed and path_of(a) == "growth" else
+                     ("Assumes $%d an hour because the cost question was not answered." % rate) if assumed
+                     else "Uses your hourly cost answer."),
             "is_estimate": True}
 
 

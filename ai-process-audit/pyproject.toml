@@ -18,8 +18,8 @@ Homepage = "https://cloudnsite.com/mini-assessment"
 Repository = "https://github.com/ewhite-bash/CNS-Public"
 
 [project.scripts]
-cns-ai-process-audit-mcp = "audit.mcp_server:main"
-cns-ai-process-audit = "audit.cli:main"
+cns-ai-process-audit-mcp = "cns_ai_process_audit.mcp_server:main"
+cns-ai-process-audit = "cns_ai_process_audit.cli:main"
 
 [tool.setuptools]
-packages = ["audit"]
+packages = ["cns_ai_process_audit"]

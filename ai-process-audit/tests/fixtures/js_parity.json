@@ -1,0 +1,130 @@
+{
+ "source": "https://cloudnsite.com/mini-assessment (inline script: hoursRange, dollarsFor), run in node 2026-12-15",
+ "cases": [
+  {
+   "answers": {
+    "path": "ops",
+    "o_workflow": [
+     "intake",
+     "billing"
+    ],
+    "o_hours": "10to20",
+    "o_cost": "50to100"
+   },
+   "hours": [
+    3,
+    10
+   ],
+   "mid": 6.5,
+   "rate": 75,
+   "assumed": false,
+   "dollars": 25350
+  },
+  {
+   "answers": {
+    "path": "ops",
+    "o_workflow": [
+     "billing"
+    ],
+    "o_hours": "under5"
+   },
+   "hours": [
+    1,
+    1
+   ],
+   "mid": 1,
+   "rate": 40,
+   "assumed": true,
+   "dollars": 2080
+  },
+  {
+   "answers": {
+    "path": "ops",
+    "o_workflow": [
+     "intake"
+    ],
+    "o_hours": "5to10"
+   },
+   "hours": [
+    1,
+    3
+   ],
+   "mid": 2,
+   "rate": 40,
+   "assumed": true,
+   "dollars": 4160
+  },
+  {
+   "answers": {
+    "path": "growth",
+    "g_stall": [
+     "leads",
+     "followup",
+     "quotes"
+    ],
+    "g_inquiries": [
+     "hi-repeat",
+     "low-complex"
+    ],
+    "g_volume": "high"
+   },
+   "hours": [
+    6,
+    9
+   ],
+   "mid": 7.5,
+   "rate": 40,
+   "assumed": true,
+   "dollars": 15600
+  },
+  {
+   "answers": {
+    "path": "both",
+    "g_inquiries": [
+     "mod-repeat"
+    ],
+    "g_volume": "low",
+    "o_workflow": [
+     "intake"
+    ],
+    "o_hours": "5to10",
+    "o_cost": "100plus"
+   },
+   "hours": [
+    3,
+    6
+   ],
+   "mid": 4.5,
+   "rate": 125,
+   "assumed": false,
+   "dollars": 29250
+  },
+  {
+   "answers": {
+    "path": "both",
+    "g_stall": [
+     "leads",
+     "followup"
+    ],
+    "g_inquiries": [
+     "hi-repeat"
+    ],
+    "g_volume": "very-high",
+    "o_workflow": [
+     "intake",
+     "billing",
+     "support"
+    ],
+    "o_hours": "20plus"
+   },
+   "hours": [
+    15,
+    32
+   ],
+   "mid": 23.5,
+   "rate": 40,
+   "assumed": true,
+   "dollars": 48880
+  }
+ ]
+}

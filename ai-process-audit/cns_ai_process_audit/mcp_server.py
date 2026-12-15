@@ -1,6 +1,6 @@
 """Read-only MCP server (stdio, newline-delimited JSON-RPC 2.0). No network, no file writes, nothing stored.
 
-Run: cns-ai-process-audit-mcp   (or python3 -m audit.mcp_server)
+Run: cns-ai-process-audit-mcp   (or python3 -m cns_ai_process_audit.mcp_server)
 """
 import json
 import sys
