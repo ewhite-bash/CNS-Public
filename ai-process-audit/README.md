@@ -9,13 +9,23 @@ Free, open source (MIT), from [CloudNSite](https://cloudnsite.com). It runs on y
 
 ## Use it with an AI assistant (MCP server)
 
-Add to your client's MCP config (Claude Desktop, Claude Code, Cursor, Gemini CLI, Codex, VS Code):
+One-file installs, from the [release](https://github.com/ewhite-bash/CNS-Public/releases/tag/ai-process-audit-v0.1.0):
+
+| Where | How |
+|---|---|
+| Claude app (desktop) | Plugins > Add > Upload plugin, choose `ai-process-audit-0.1.3.zip`. Needs [uv](https://docs.astral.sh/uv/) installed. |
+| Apps that install MCPB bundles | Open `ai-process-audit-0.1.3.mcpb`. The app supplies Python. |
+| MCP Registry | Listed as `io.github.ewhite-bash/ai-process-audit`. |
+
+Or add it to your client's MCP config (Claude Code, Cursor, Gemini CLI, Codex, VS Code) and let uv fetch it:
 
 ```json
-{ "mcpServers": { "ai-process-audit": { "command": "cns-ai-process-audit-mcp" } } }
+{ "mcpServers": { "ai-process-audit": { "command": "uvx",
+  "args": ["--from", "git+https://github.com/ewhite-bash/CNS-Public#subdirectory=ai-process-audit", "cns-ai-process-audit-mcp"] } } }
 ```
 
-Install the package first with pip (`pip install cloudnsite-ai-process-audit`), which puts the `cns-ai-process-audit-mcp` command on your path. Tools that run Python packages on demand (uv, pipx) work the same way.
+Without uv: `pip install "git+https://github.com/ewhite-bash/CNS-Public#subdirectory=ai-process-audit"` puts the
+`cns-ai-process-audit-mcp` command on your path; then use `{"command": "cns-ai-process-audit-mcp"}`.
 
 Tools, all read-only:
 
