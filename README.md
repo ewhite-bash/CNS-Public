@@ -1,5 +1,7 @@
 # Assistant Mover
 
+[![Assistant Mover MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/ewhite-bash/CNS-Public/badges/score.svg)](https://glama.ai/mcp/servers/ewhite-bash/CNS-Public)
+
 Your AI work, in every AI. One library of skills you own, usable in ChatGPT, Claude, Gemini, Microsoft Copilot,
 GitHub Copilot, Cursor, Codex and any chat app.
 
@@ -147,6 +149,12 @@ env = { PYTHONPATH = "/path/to/assistant-mover" }
 
 Other clients (ChatGPT, Grok, Le Chat, Perplexity, DeepSeek apps): MCP support and config differ by plan and version; check your client's docs.
 Config file locations and field names change between versions, so confirm against your client's docs if a snippet does not load.
+
+## Try the MCP server on Glama
+
+The Assistant Mover MCP server is listed on Glama: https://glama.ai/mcp/servers/ewhite-bash/CNS-Public.
+There you can browse its tools, check its quality score, and test it online with the
+[MCP Inspector](https://glama.ai/mcp/inspector) before you install anything.
 
 ## Privacy
 
