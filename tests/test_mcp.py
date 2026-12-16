@@ -118,10 +118,36 @@ class McpTests(unittest.TestCase):
                 self.assertEqual(json.loads(line)["jsonrpc"], "2.0")
 
     def test_bad_library(self):
-        r = subprocess.run([sys.executable, "-m", "mover.mcp_server", "--library", self.t.name], cwd=ROOT,
+        f = Path(self.t.name) / "a-file.txt"
+        f.write_text("x", encoding="utf-8")
+        r = subprocess.run([sys.executable, "-m", "mover.mcp_server", "--library", str(f)], cwd=ROOT,
                            capture_output=True, text=True, input="")
         self.assertEqual(r.returncode, 1)
         self.assertEqual(r.stdout, "")
+
+    def test_new_folder_becomes_library(self):
+        new = Path(self.t.name) / "brand-new"
+        c = Client(new)
+        try:
+            r = c.send("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}})
+            self.assertIn("result", r)
+            c.send("notifications/initialized", notify=True)
+            r = c.send("tools/call", {"name": "list_skills", "arguments": {}})
+            self.assertEqual(json.loads(r["result"]["content"][0]["text"]), [])
+        finally:
+            c.close()
+        self.assertTrue((new / "library.json").is_file())
+
+    def test_existing_files_untouched(self):
+        lib = Path(self.t.name) / "has-files"
+        (lib / "context").mkdir(parents=True)
+        (lib / "context" / "business.md").write_text("mine", encoding="utf-8")
+        c = Client(lib)
+        try:
+            c.send("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}})
+        finally:
+            c.close()
+        self.assertEqual((lib / "context" / "business.md").read_text(encoding="utf-8"), "mine")
 
 
 if __name__ == "__main__":

@@ -141,9 +141,16 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="mover.mcp_server")
     ap.add_argument("--library", required=True)
     args = ap.parse_args(argv)
-    if not (Path(args.library) / "library.json").is_file():
-        log(f"error: {args.library} is not a library (run: python3 -m mover library init {args.library})")
-        return 1
+    lib = Path(args.library).expanduser()
+    if not (lib / "library.json").is_file():
+        if lib.exists() and not lib.is_dir():
+            log(f"error: {lib} is a file, not a folder")
+            return 1
+        # A new or empty folder becomes a library (adds only missing files, never overwrites), so an app that
+        # installs this server and picks a folder gets a working server instead of one that exits at start.
+        library.init(lib)
+        log(f"set up a new skills library in {lib}")
+    args.library = str(lib)
     srv = Server(args.library)
     log(f"{brand.NAME} MCP server ready, library {srv.lib}")
     for line in sys.stdin:

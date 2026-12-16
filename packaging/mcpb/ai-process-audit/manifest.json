@@ -1,0 +1,19 @@
+{
+  "manifest_version": "0.4",
+  "name": "ai-process-audit",
+  "display_name": "AI Process Audit",
+  "version": "0.1.1",
+  "description": "Audit a business process for AI: hours back, where to start, human checks.",
+  "long_description": "Read-only MCP server by CloudNSite. Describe one business process and get the hours and dollars AI could give back, where to start, and where a person should check. Runs locally, no network calls, Python standard library only.",
+  "author": { "name": "CloudNSite LLC", "url": "https://cloudnsite.com" },
+  "homepage": "https://cloudnsite.com/mini-assessment",
+  "repository": { "type": "git", "url": "https://github.com/ewhite-bash/CNS-Public" },
+  "license": "MIT",
+  "keywords": ["process-audit", "automation", "small-business", "workflow"],
+  "server": {
+    "type": "uv",
+    "entry_point": "server/main.py",
+    "mcp_config": { "command": "uv", "args": ["run", "--directory", "${__dirname}", "server/main.py"] }
+  },
+  "compatibility": { "platforms": ["darwin", "linux", "win32"], "runtimes": { "python": ">=3.10" } }
+}
