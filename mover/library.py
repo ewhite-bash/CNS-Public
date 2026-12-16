@@ -120,8 +120,18 @@ def inside(base, rel):
     return f
 
 
-def init(lib):
+class NotEmptyError(ValueError):
+    """The folder holds other files and is not a library: init refuses unless allow_nonempty=True."""
+
+
+def init(lib, allow_nonempty=False):
+    """Create (or complete) a library. Adds only missing files, never overwrites. A folder that already holds other
+    files and has no library.json is refused unless allow_nonempty=True, so a wrong pick (Documents, Desktop) writes
+    nothing."""
     lib = Path(lib)
+    if (not allow_nonempty and lib.is_dir() and not (lib / "library.json").is_file()
+            and any(lib.iterdir())):
+        raise NotEmptyError(f"{lib} is not a skills library and is not empty")
     (lib / "skills").mkdir(parents=True, exist_ok=True)
     (lib / "context").mkdir(exist_ok=True)
     biz = lib / "context" / "business.md"
@@ -347,7 +357,8 @@ def register(sub):
 
     p = ls.add_parser("init", help="create a library folder")
     p.add_argument("dir")
-    p.set_defaults(fn=lambda a: print(f"library ready: {init(a.dir)}"))
+    p.add_argument("--force", action="store_true", help="also set up a folder that already holds other files")
+    p.set_defaults(fn=lambda a: print(f"library ready: {init(a.dir, allow_nonempty=a.force)}"))
     p = ls.add_parser("add", help="add an assistant.json or a skill folder as a library skill")
     p.add_argument("dir")
     p.add_argument("source")

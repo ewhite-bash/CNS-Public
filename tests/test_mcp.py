@@ -118,11 +118,67 @@ class McpTests(unittest.TestCase):
                 self.assertEqual(json.loads(line)["jsonrpc"], "2.0")
 
     def test_bad_library(self):
-        r = subprocess.run([sys.executable, "-m", "mover.mcp_server", "--library", self.t.name], cwd=ROOT,
+        f = Path(self.t.name) / "a-file.txt"
+        f.write_text("x", encoding="utf-8")
+        r = subprocess.run([sys.executable, "-m", "mover.mcp_server", "--library", str(f)], cwd=ROOT,
                            capture_output=True, text=True, input="")
         self.assertEqual(r.returncode, 1)
         self.assertEqual(r.stdout, "")
 
+    def test_new_folder_becomes_library(self):
+        new = Path(self.t.name) / "brand-new"
+        c = Client(new)
+        try:
+            r = c.send("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}})
+            self.assertIn("result", r)
+            c.send("notifications/initialized", notify=True)
+            r = c.send("tools/call", {"name": "list_skills", "arguments": {}})
+            self.assertEqual(json.loads(r["result"]["content"][0]["text"]), [])
+        finally:
+            c.close()
+        self.assertTrue((new / "library.json").is_file())
+
+    def test_nonempty_folder_refused(self):
+        lib = Path(self.t.name) / "documents"
+        lib.mkdir()
+        (lib / "taxes.pdf").write_text("mine", encoding="utf-8")
+        r = subprocess.run([sys.executable, "-m", "mover.mcp_server", "--library", str(lib)], cwd=ROOT,
+                           capture_output=True, text=True, input="")
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(r.stdout, "")
+        self.assertIn("not empty", r.stderr)
+        self.assertEqual(sorted(p.name for p in lib.iterdir()), ["taxes.pdf"])
+
+    def test_empty_folder_with_space_becomes_library(self):
+        lib = Path(self.t.name) / "My Skills"
+        lib.mkdir()
+        c = Client(lib)
+        try:
+            r = c.send("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}})
+            self.assertIn("result", r)
+        finally:
+            c.close()
+        self.assertTrue((lib / "library.json").is_file())
+
+    def test_tilde_path_expanded(self):
+        import os
+        home = Path(self.t.name) / "home"
+        home.mkdir()
+        env = dict(os.environ, HOME=str(home), USERPROFILE=str(home))
+        p = subprocess.Popen([sys.executable, "-m", "mover.mcp_server", "--library", "~/skills"], cwd=ROOT, env=env,
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        p.communicate("", timeout=30)
+        self.assertEqual(p.returncode, 0)
+        self.assertTrue((home / "skills" / "library.json").is_file())
+
+    def test_unwritable_location_fails_cleanly(self):
+        blocker = Path(self.t.name) / "blocker"
+        blocker.write_text("x", encoding="utf-8")
+        r = subprocess.run([sys.executable, "-m", "mover.mcp_server", "--library", str(blocker / "sub")], cwd=ROOT,
+                           capture_output=True, text=True, input="")
+        self.assertEqual(r.returncode, 1)
+        self.assertEqual(r.stdout, "")
+        self.assertIn("could not set up", r.stderr)
 
 if __name__ == "__main__":
     unittest.main()
