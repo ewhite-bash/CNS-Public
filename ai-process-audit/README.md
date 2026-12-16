@@ -16,15 +16,16 @@ One-file installs, from the [release](https://github.com/ewhite-bash/CNS-Public/
 | Claude app (desktop) | Plugins > Add > Upload plugin, choose `ai-process-audit-0.1.3.zip`. Needs [uv](https://docs.astral.sh/uv/) installed. |
 | Apps that install MCPB bundles | Open `ai-process-audit-0.1.3.mcpb`. The app supplies Python. |
 | MCP Registry | Listed as `io.github.ewhite-bash/ai-process-audit`. |
+| PyPI | `pip install cloudnsite-ai-process-audit` or `uvx --from cloudnsite-ai-process-audit cns-ai-process-audit-mcp`. |
 
 Or add it to your client's MCP config (Claude Code, Cursor, Gemini CLI, Codex, VS Code) and let uv fetch it:
 
 ```json
 { "mcpServers": { "ai-process-audit": { "command": "uvx",
-  "args": ["--from", "git+https://github.com/ewhite-bash/CNS-Public#subdirectory=ai-process-audit", "cns-ai-process-audit-mcp"] } } }
+  "args": ["--from", "cloudnsite-ai-process-audit", "cns-ai-process-audit-mcp"] } } }
 ```
 
-Without uv: `pip install "git+https://github.com/ewhite-bash/CNS-Public#subdirectory=ai-process-audit"` puts the
+Without uv: `pip install cloudnsite-ai-process-audit` ([PyPI](https://pypi.org/project/cloudnsite-ai-process-audit/)) puts the
 `cns-ai-process-audit-mcp` command on your path; then use `{"command": "cns-ai-process-audit-mcp"}`.
 
 Tools, all read-only:

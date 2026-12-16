@@ -12,7 +12,7 @@ Tools: `get_audit_questions`, `score_audit`, `get_audit_report`.
   "mcpServers": {
     "ai-process-audit": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/ewhite-bash/CNS-Public#subdirectory=ai-process-audit", "cns-ai-process-audit-mcp"]
+      "args": ["--from", "cloudnsite-ai-process-audit", "cns-ai-process-audit-mcp"]
     }
   }
 }
