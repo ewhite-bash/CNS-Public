@@ -10,7 +10,7 @@ GitHub Copilot, Cursor, Codex and any chat app.
 - **Keep one library** and send it to every AI: native skills where the plan supports them, paste packs for any
   other chat app, and a local MCP server for developer tools.
 
-Runs on your computer. Nothing is uploaded. No account. MIT licensed. Made by CloudNSite: https://cloudnsite.com/tools/assistant-mover
+Runs on your computer. Nothing is uploaded. No account. MIT licensed. Made by CloudNSite: https://cloudnsite.com
 
 ## Install
 

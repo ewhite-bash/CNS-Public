@@ -1,5 +1,5 @@
 """The only place the public product name lives (placeholder until final)."""
 NAME = "Assistant Mover"
-HOMEPAGE = "https://cloudnsite.com/tools/assistant-mover"
+HOMEPAGE = "https://cloudnsite.com"
 AUTHOR = "CloudNSite LLC"
 REBUILD_LINE = "Need the lost parts rebuilt? cloudnsite.com/mini-assessment"

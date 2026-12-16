@@ -16,7 +16,7 @@ const { build, crc32 } = mod.exports;
 const M = mod.exports;
 const brand = require(root + 'brand.js');
 assert.equal(brand.NAME, 'Assistant Mover');
-assert.equal(brand.HOMEPAGE, 'https://cloudnsite.com/tools/assistant-mover');
+assert.equal(brand.HOMEPAGE, 'https://cloudnsite.com');
 
 function unzip(buf) {
   const out = {}; let eocd = buf.length - 22;

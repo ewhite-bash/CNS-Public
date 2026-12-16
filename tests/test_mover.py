@@ -393,7 +393,7 @@ class TestReleaseCheck(unittest.TestCase):
 
     def test_brand_lives_in_brand_py(self):
         self.assertEqual(brand.NAME, "Assistant Mover")
-        self.assertEqual(brand.HOMEPAGE, "https://cloudnsite.com/tools/assistant-mover")
+        self.assertEqual(brand.HOMEPAGE, "https://cloudnsite.com")
 
 
 if __name__ == "__main__":
