@@ -22,6 +22,8 @@ Runs on your computer. Nothing is uploaded. No account. MIT licensed. Made by Cl
 | ChatGPT | Plugins > Add > Upload plugin archive, choose `assistant-mover-chatgpt-plugin.zip` (build it with `python3 scripts/build_plugin.py --zip dist`) |
 | Codex | `codex plugin marketplace add ewhite-bash/CNS-Public` then `codex plugin add assistant-mover@assistant-mover-marketplace` |
 | Gemini CLI | `gemini extensions install https://github.com/ewhite-bash/CNS-Public` |
+| Claude app, library tools (MCP) | Plugins > Add > Upload plugin, choose `assistant-mover-library-0.1.3.zip` from the [release](https://github.com/ewhite-bash/CNS-Public/releases/tag/v0.1.0) (needs [uv](https://docs.astral.sh/uv/)); your library is the `Assistant Mover Library` folder in your home folder |
+| Apps that install MCPB bundles | Open `assistant-mover-0.1.3.mcpb` from the same release and pick an empty folder for the library; also listed in the MCP Registry as `io.github.ewhite-bash/assistant-mover` |
 | GitHub Copilot, Cursor | copy folders from `skills/` into `.github/skills/` or `.cursor/skills/` |
 | Any other chat app | `python3 -m mover build ... --targets paste`, then paste the pack as the first message |
 
