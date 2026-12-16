@@ -2,7 +2,7 @@
 # Build the two MCPB bundles from this repo (uv runtime: the host app provides Python; no install needed).
 # Usage: packaging/mcpb/build.sh OUT_DIR
 set -euo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; OUT="${OUT_DIR:-}"; [ -n "$OUT" ] || OUT="${@: -1}"; [ -n "$OUT" ] || { echo "usage: build.sh OUT_DIR" >&2; exit 2; }; W="$(mktemp -d)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"; OUT="${OUT_DIR:-${1:-}}"; [ -n "$OUT" ] || { echo "usage: build.sh OUT_DIR" >&2; exit 2; }; W="$(mktemp -d)"
 trap 'rm -rf "$W"' EXIT
 mkdir -p "$OUT"
 stage() { # name, package dir, module

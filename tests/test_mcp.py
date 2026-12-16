@@ -160,6 +160,17 @@ class McpTests(unittest.TestCase):
             c.close()
         self.assertTrue((lib / "library.json").is_file())
 
+    def test_tilde_path_expanded(self):
+        import os
+        home = Path(self.t.name) / "home"
+        home.mkdir()
+        env = dict(os.environ, HOME=str(home), USERPROFILE=str(home))
+        p = subprocess.Popen([sys.executable, "-m", "mover.mcp_server", "--library", "~/skills"], cwd=ROOT, env=env,
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        p.communicate("", timeout=30)
+        self.assertEqual(p.returncode, 0)
+        self.assertTrue((home / "skills" / "library.json").is_file())
+
     def test_unwritable_location_fails_cleanly(self):
         blocker = Path(self.t.name) / "blocker"
         blocker.write_text("x", encoding="utf-8")

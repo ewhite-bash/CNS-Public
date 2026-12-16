@@ -65,5 +65,28 @@ class LibraryTests(unittest.TestCase):
                 library.read_skill(self.lib, bad)
 
 
+
+class TestInitGuard(unittest.TestCase):
+    def test_refuses_populated_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "taxes.pdf").write_text("x", encoding="utf-8")
+            with self.assertRaises(library.NotEmptyError):
+                library.init(d)
+            self.assertEqual([p.name for p in Path(d).iterdir()], ["taxes.pdf"])
+
+    def test_force_adds_without_overwriting(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "taxes.pdf").write_text("x", encoding="utf-8")
+            library.init(d, allow_nonempty=True)
+            self.assertTrue((Path(d) / "library.json").is_file())
+            self.assertEqual((Path(d) / "taxes.pdf").read_text(encoding="utf-8"), "x")
+
+    def test_existing_library_reinit_ok(self):
+        with tempfile.TemporaryDirectory() as d:
+            library.init(d)
+            library.init(d)
+            self.assertTrue((Path(d) / "library.json").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

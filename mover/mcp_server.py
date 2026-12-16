@@ -148,12 +148,12 @@ def main(argv=None):
         if lib.exists() and not lib.is_dir():
             log(f"error: {lib} is a file, not a folder. Pick an empty folder for your skills library.")
             return 1
-        if lib.is_dir() and any(lib.iterdir()):
+        try:
+            library.init(lib)
+        except library.NotEmptyError:
             log(f"error: {lib} is not a skills library and is not empty. Pick an empty folder, or a folder "
                 f"made by Assistant Mover (it has library.json).")
             return 1
-        try:
-            library.init(lib)
         except OSError as e:
             log(f"error: could not set up a skills library in {lib}: {e}")
             return 1
