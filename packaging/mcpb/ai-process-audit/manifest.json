@@ -2,7 +2,7 @@
   "manifest_version": "0.4",
   "name": "ai-process-audit",
   "display_name": "AI Process Audit",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Audit a business process for AI: hours back, where to start, human checks.",
   "long_description": "Read-only MCP server by CloudNSite. Describe one business process and get the hours and dollars AI could give back, where to start, and where a person should check. Runs locally, no network calls, Python standard library only.",
   "author": { "name": "CloudNSite LLC", "url": "https://cloudnsite.com" },

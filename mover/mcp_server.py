@@ -143,12 +143,20 @@ def main(argv=None):
     args = ap.parse_args(argv)
     lib = Path(args.library).expanduser()
     if not (lib / "library.json").is_file():
+        # Only a missing or empty folder is set up as a new library (adds files, never overwrites). A folder that
+        # already holds other files (Documents, Desktop) is refused, so picking the wrong folder writes nothing.
         if lib.exists() and not lib.is_dir():
-            log(f"error: {lib} is a file, not a folder")
+            log(f"error: {lib} is a file, not a folder. Pick an empty folder for your skills library.")
             return 1
-        # A new or empty folder becomes a library (adds only missing files, never overwrites), so an app that
-        # installs this server and picks a folder gets a working server instead of one that exits at start.
-        library.init(lib)
+        if lib.is_dir() and any(lib.iterdir()):
+            log(f"error: {lib} is not a skills library and is not empty. Pick an empty folder, or a folder "
+                f"made by Assistant Mover (it has library.json).")
+            return 1
+        try:
+            library.init(lib)
+        except OSError as e:
+            log(f"error: could not set up a skills library in {lib}: {e}")
+            return 1
         log(f"set up a new skills library in {lib}")
     args.library = str(lib)
     srv = Server(args.library)
