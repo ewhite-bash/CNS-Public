@@ -12,16 +12,34 @@ Put TLS in front (a reverse proxy or a tunnel); this listens on plain HTTP, on 1
 """
 import json
 import sys
+import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MAX_BODY = 1_000_000
+MAX_CONCURRENT = 32
+# Browser pages may only call from these origins (DNS-rebinding guard, MCP spec). ChatGPT and Claude connect from
+# their servers and usually send no Origin at all, which is allowed.
+DEFAULT_ORIGINS = ("https://chatgpt.com", "https://chat.openai.com", "https://claude.ai")
 
 
-def make_handler(process, name, allowed_origins=()):
+def _safe(process, m):
+    if not isinstance(m, dict):
+        return {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "invalid request"}}
+    try:
+        return process(json.dumps(m))
+    except Exception:  # never drop the connection without a reply
+        return {"jsonrpc": "2.0", "id": m.get("id"), "error": {"code": -32603, "message": "internal error"}} \
+            if "id" in m else None
+
+
+def make_handler(process, name, allowed_origins=DEFAULT_ORIGINS):
+    slots = threading.BoundedSemaphore(MAX_CONCURRENT)
+
     class H(BaseHTTPRequestHandler):
         server_version = name
         sys_version = ""
+        timeout = 15  # a client that stalls mid-request is dropped (slowloris)
 
         def log_message(self, fmt, *args):  # no request bodies or client data in logs
             print("%s %s" % (self.command, self.path.split("?")[0]), file=sys.stderr, flush=True)
@@ -31,6 +49,7 @@ def make_handler(process, name, allowed_origins=()):
             if body:
                 self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
             for k, v in (extra or {}).items():
                 self.send_header(k, v)
             self.end_headers()
@@ -39,7 +58,7 @@ def make_handler(process, name, allowed_origins=()):
 
         def _origin_ok(self):
             o = self.headers.get("Origin")
-            return not o or not allowed_origins or o in allowed_origins
+            return not o or o in allowed_origins
 
         def do_GET(self):
             p = self.path.split("?")[0]
@@ -53,10 +72,20 @@ def make_handler(process, name, allowed_origins=()):
             return self._send(405, extra={"Allow": "POST"})
 
         def do_POST(self):
+            if not slots.acquire(blocking=False):
+                return self._send(503, extra={"Retry-After": "2"})
+            try:
+                return self._post()
+            finally:
+                slots.release()
+
+        def _post(self):
             if self.path.split("?")[0] != "/mcp":
                 return self._send(404)
             if not self._origin_ok():
                 return self._send(403)
+            if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
+                return self._send(411)
             try:
                 n = int(self.headers.get("Content-Length") or 0)
             except ValueError:
@@ -70,7 +99,10 @@ def make_handler(process, name, allowed_origins=()):
                 return self._send(400, json.dumps({"jsonrpc": "2.0", "id": None,
                                                    "error": {"code": -32700, "message": "parse error"}}).encode())
             msgs = msg if isinstance(msg, list) else [msg]
-            replies = [r for r in (process(json.dumps(m)) for m in msgs) if r is not None]
+            if not msgs:
+                return self._send(400, json.dumps({"jsonrpc": "2.0", "id": None,
+                                                   "error": {"code": -32600, "message": "empty batch"}}).encode())
+            replies = [r for r in (_safe(process, m) for m in msgs) if r is not None]
             extra = {}
             if any(isinstance(m, dict) and m.get("method") == "initialize" for m in msgs):
                 extra["Mcp-Session-Id"] = uuid.uuid4().hex   # stateless: issued for clients that expect one
@@ -82,7 +114,7 @@ def make_handler(process, name, allowed_origins=()):
     return H
 
 
-def serve(process, name, host="127.0.0.1", port=8000, allowed_origins=()):
+def serve(process, name, host="127.0.0.1", port=8000, allowed_origins=DEFAULT_ORIGINS):
     httpd = ThreadingHTTPServer((host, port), make_handler(process, name, allowed_origins))
     print("%s MCP over HTTP on http://%s:%d/mcp" % (name, host, port), file=sys.stderr, flush=True)
     try:

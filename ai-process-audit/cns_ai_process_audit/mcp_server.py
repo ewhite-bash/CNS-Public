@@ -112,10 +112,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="cloudnsite-ai-process-audit-mcp")
     ap.add_argument("--http", type=int, metavar="PORT", help="serve MCP over streamable HTTP on PORT instead of stdio")
     ap.add_argument("--host", default="127.0.0.1", help="HTTP bind address (default 127.0.0.1)")
+    ap.add_argument("--allow-origin", action="append", default=[], metavar="URL",
+                    help="extra browser Origin allowed to call the HTTP server (repeatable)")
     args = ap.parse_args(argv)
     if args.http:
         from . import mcp_http
-        return mcp_http.serve(process, "cloudnsite-ai-process-audit", args.host, args.http)
+        return mcp_http.serve(process, "cloudnsite-ai-process-audit", args.host, args.http,
+                              mcp_http.DEFAULT_ORIGINS + tuple(args.allow_origin))
     print("cloudnsite-ai-process-audit MCP server ready", file=sys.stderr, flush=True)
     for line in sys.stdin:
         line = line.strip()

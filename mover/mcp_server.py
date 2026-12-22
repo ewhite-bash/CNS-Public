@@ -142,6 +142,8 @@ def main(argv=None):
     ap.add_argument("--library", required=True)
     ap.add_argument("--http", type=int, metavar="PORT", help="serve MCP over streamable HTTP on PORT instead of stdio")
     ap.add_argument("--host", default="127.0.0.1", help="HTTP bind address (default 127.0.0.1)")
+    ap.add_argument("--allow-origin", action="append", default=[], metavar="URL",
+                    help="extra browser Origin allowed to call the HTTP server (repeatable)")
     args = ap.parse_args(argv)
     lib = Path(args.library).expanduser()
     if not (lib / "library.json").is_file():
@@ -165,7 +167,8 @@ def main(argv=None):
     log(f"{brand.NAME} MCP server ready, library {srv.lib}")
     if args.http:
         from . import mcp_http
-        return mcp_http.serve(srv.process, brand.NAME, args.host, args.http)
+        return mcp_http.serve(srv.process, brand.NAME, args.host, args.http,
+                              mcp_http.DEFAULT_ORIGINS + tuple(args.allow_origin))
     for line in sys.stdin:
         line = line.strip()
         if not line:
