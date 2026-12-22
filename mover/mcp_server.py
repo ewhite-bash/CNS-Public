@@ -140,6 +140,8 @@ class Server:
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="mover.mcp_server")
     ap.add_argument("--library", required=True)
+    ap.add_argument("--http", type=int, metavar="PORT", help="serve MCP over streamable HTTP on PORT instead of stdio")
+    ap.add_argument("--host", default="127.0.0.1", help="HTTP bind address (default 127.0.0.1)")
     args = ap.parse_args(argv)
     lib = Path(args.library).expanduser()
     if not (lib / "library.json").is_file():
@@ -161,6 +163,9 @@ def main(argv=None):
     args.library = str(lib)
     srv = Server(args.library)
     log(f"{brand.NAME} MCP server ready, library {srv.lib}")
+    if args.http:
+        from . import mcp_http
+        return mcp_http.serve(srv.process, brand.NAME, args.host, args.http)
     for line in sys.stdin:
         line = line.strip()
         if not line:
