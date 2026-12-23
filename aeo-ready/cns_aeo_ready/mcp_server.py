@@ -6,7 +6,7 @@ Nothing is written to disk, stored or logged. Run: cns-aeo-ready-mcp   (or pytho
 import json
 import sys
 
-from . import __version__, checker, fixes, safe_fetch
+from . import __version__, checker, fixes, readiness, safe_fetch
 
 PROTOCOL = "2025-06-18"
 SUPPORTED = ("2025-06-18", "2025-03-26", "2024-11-05")
@@ -28,7 +28,7 @@ PROMPT = """You are running the CloudNSite AEO Ready check for the business name
 
 Step 1. Before you call any tool, say in a few plain sentences what you (the AI) already know about this business from your own knowledge: what it does, where it is, how to reach it. If you know little or nothing, say so. Do not make anything up. This is the "here is what AI says about you right now" moment.
 
-Step 2. Call check_site with the business website. Show the score out of 100 first, then the per-check breakdown in a short table.
+Step 2. Call check_site with the business website. Show the score out of 100 first, then the points for each area in a short table, then every problem with its evidence.
 
 Step 3. Compare. Point out where your own answer in step 1 was thin or wrong and which check explains why.
 
@@ -47,9 +47,8 @@ def _tool(name, title, desc, props, required=(), ann=ANN):
 
 TOOLS = [
     _tool("check_site", "Check how findable a site is to AI",
-          "Fetch a business website's home page, robots.txt, llms.txt and sitemap.xml and return a 0-100 AEO readiness score "
-          "with a per-check breakdown, which AI crawlers are allowed or blocked, schema types found, phone and address found, "
-          "and the top 3 fixes. Read-only. Only public web addresses on ports 80 and 443 are fetched.",
+          "Reads a business website's home page, robots.txt, llms.txt, sitemap.xml and up to 4 key pages. Returns a 0-100 AI Readiness score "
+          "in 7 areas, and for every lost point: what is wrong, the evidence, the page and how to recover it. Read-only. Only public web addresses on ports 80 and 443 are fetched.",
           {"url": {"type": "string", "description": "The business website, for example https://example.com"}}, ["url"]),
     _tool("generate_fixes", "Write the AEO fixes",
           "Return a ready llms.txt, a LocalBusiness or Organization JSON-LD block, 5 FAQ question and answer starters, and an AI info page outline. "
@@ -96,7 +95,7 @@ def call_tool(name, args):
     if not isinstance(url, str) or not url.strip():
         raise RpcError(-32602, "url (string) is required")
     if name == "check_site":
-        r = checker.check_site(url)
+        r = readiness.check(url)
         return _text(r, err=not r["ok"])
     bn = args.get("business_name")
     if not isinstance(bn, str) or not bn.strip():

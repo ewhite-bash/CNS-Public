@@ -1,9 +1,9 @@
 import unittest
-import json, socket, sys, unittest
+import datetime, json, socket, sys, unittest
 from pathlib import Path
 from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from cns_aeo_ready import checker, fixes, mcp_server, safe_fetch  # noqa: E402
+from cns_aeo_ready import checker, fixes, mcp_server, readiness, safe_fetch  # noqa: E402
 
 
 def gai(ip):
@@ -74,32 +74,99 @@ class Ssrf(unittest.TestCase):
                 safe_fetch.Fetcher().get("https://example.com/")
 
 
-GOOD = {"https": True, "crawlers": [{"crawler": c, "status": "allowed"} for c, _ in checker.AI_CRAWLERS],
-        "llms_txt_present": True, "llms_txt_valid": True, "jsonld_blocks": 1, "jsonld_types": ["LocalBusiness", "FAQPage"],
-        "has_business_schema": True, "has_faq_schema": True, "title": "T", "meta_description": "D",
-        "phones_found": ["(404) 555-0100"], "addresses_found": ["1 Main St"], "faq_on_page": True,
-        "about_or_facts_link": "https://x/about", "sitemap_present": True}
+HOME = ('<html><head><title>Acme Plumbing | Plumbers in Atlanta, GA</title><meta name="description" content="Acme Plumbing repairs drains and water heaters for homes across metro Atlanta.">'
+        '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Plumber","name":"Acme Plumbing LLC","url":"https://acme.test/","telephone":"404-555-0100",'
+        '"foundingDate":"2015","dateModified":"2026-12-01","sameAs":["https://www.yelp.com/biz/acme","https://www.facebook.com/acme"],'
+        '"founder":{"@type":"Person","name":"Pat Doe"},"address":{"@type":"PostalAddress","streetAddress":"12 Peachtree Street","addressLocality":"Atlanta","addressRegion":"GA","postalCode":"30303"}}</script></head>'
+        '<body><h1>Plumbers in Atlanta</h1><a href="/about">About</a><a href="/faq">FAQ</a><a href="https://sos.ga.gov/x">License lookup</a><p>Call (404) 555-0100. Licensed.</p><p>' + "We fix drains. " * 120 + '</p></body></html>')
+ABOUT = '<html><body><h1>About</h1><p>Founded in 2015. Call (404) 555-0100. 12 Peachtree Street, Atlanta, GA 30303</p></body></html>'
+FAQ = '<html><head><script type="application/ld+json">{"@type":"FAQPage"}</script></head><body><h1>FAQ</h1><p>Call (404) 555-0100</p></body></html>'
+SITE = {"/": HOME, "/about": ABOUT, "/faq": FAQ, "/robots.txt": "User-agent: *\nDisallow: /api/\nSitemap: https://acme.test/sitemap.xml",
+        "/llms.txt": "# Acme Plumbing\n> Plumbers in Atlanta, serving the metro area.", "/sitemap.xml": "<urlset><url><loc>https://acme.test/</loc><lastmod>2026-12-01</lastmod></url></urlset>"}
+DAY = datetime.date(2026, 12, 22)
+
+
+class Fake:
+    def __init__(self, fail=(), **over):
+        self.site, self.fail = dict(SITE, **{"/" + k.replace("_", "."): v for k, v in over.items()}), fail
+
+    def get(self, u):
+        p = u.split("acme.test")[1] or "/"
+        if p in self.fail:
+            raise safe_fetch.FetchError("could not fetch (TimeoutError)")
+        b = self.site.get(p)
+        return {"url": u, "status": 200 if b else 404, "content_type": "text/plain" if p.endswith("txt") else "text/html", "body": b or "", "truncated": False}
+
+
+def run(fail=(), home=None, **over):
+    f = Fake(fail, **over)
+    if home is not None:
+        f.site["/"] = home
+    return readiness.score(readiness.gather("https://acme.test/", f), DAY)
+
+
+class Readiness(unittest.TestCase):
+    def test_weights(self):
+        self.assertEqual([w for _, _, w in readiness.AREAS], [20, 20, 15, 15, 15, 10, 5])
+
+    def test_perfect_and_private_paths_cost_nothing(self):
+        r = run()
+        self.assertEqual((r["score"], r["problems"], r["not_checked"]), (100, [], []))
+        self.assertTrue(any("/api/" in n for n in r["notes"]))
+
+    def test_every_lost_point_is_explained(self):
+        """The rule this file exists for: no deduction without a reason, evidence, a page and a way back."""
+        cases = [run(), run(home="<html><body>hi</body></html>"), run(robots_txt="User-agent: *\nDisallow: /"), run(llms_txt=None, sitemap_xml=None),
+                 run(about=ABOUT.replace("0100", "0199").replace("2015", "2011").replace("30303", "30309")), run(fail=("/robots.txt", "/about"))]
+        for r in cases:
+            got, mx = sum(a["points"] for a in r["areas"]), sum(a["checked"] for a in r["areas"])
+            self.assertAlmostEqual(sum(p["points_lost"] for p in r["problems"]), mx - got, delta=0.3)
+            self.assertEqual(mx + sum(n["points_left_out"] for n in r["not_checked"]), 100)
+            for p in r["problems"]:
+                for k in ("whats_wrong", "evidence", "where", "how_to_recover"):
+                    self.assertTrue(p[k], (p["check"], k))
+            self.assertEqual(r["score"] == 100, not r["problems"])
+
+    def test_svg_title_ignored(self):
+        p = readiness.read_page({"url": "https://acme.test/", "body": "<title>Acme</title><svg><title>Icon</title></svg>"})
+        self.assertEqual(p["title"], "Acme")
+
+    def test_blocked_crawlers(self):
+        r = run(robots_txt="User-agent: GPTBot\nDisallow: /\n\nUser-agent: PerplexityBot\nDisallow: /about\n")
+        st = {c["crawler"]: c["robots_txt"] for c in r["ai_crawlers"]}
+        self.assertEqual((st["GPTBot"], st["PerplexityBot"], st["ClaudeBot"]), ("blocked", "blocked on key pages", "allowed"))
+        self.assertEqual([(p["check"], p["points_lost"]) for p in r["problems"]], [("AI search crawlers allowed", 1), ("AI training crawlers allowed", 1)])
+
+    def test_contradictions(self):
+        r = run(about=ABOUT.replace("0100", "0199").replace("2015", "2011").replace("30303", "30309"))
+        self.assertEqual({p["check"] for p in r["problems"]}, {"Same phone everywhere", "Same address everywhere", "Same founding year"})
+        self.assertIn("(404) 555-0199 on https://acme.test/about", next(p["evidence"] for p in r["problems"] if "phone" in p["check"]))
+
+    def test_unreadable_is_not_a_fail(self):
+        r = run(fail=("/robots.txt", "/about", "/faq"))
+        self.assertIn("Same facts on every page", {n["check"] for n in r["not_checked"]})
+        self.assertNotIn("About page", {p["check"] for p in r["problems"]})
+        self.assertFalse(readiness.check("https://acme.test/", Fake(("/",)))["ok"])
+
+    def test_no_false_contradictions(self):
+        two = ABOUT.replace("12 Peachtree Street, Atlanta, GA 30303", "12 Oak Avenue, Marietta, GA 30060")      # same house number, other street
+        r = run(about=two)
+        self.assertEqual(r["problems"], [])
+        self.assertTrue(any("More than one street address" in n for n in r["notes"]))
+
+    def test_unread_sitemap_and_broken_about(self):
+        r = run(fail=("/sitemap.xml",), home=HOME.replace('"dateModified":"2026-12-01",', ""))
+        self.assertEqual((r["problems"], [n["check"] for n in r["not_checked"]]), ([], ["Recent updates"]))
+        r = run(about=None, home=HOME.replace('"/faq"', '"/facts"'))
+        self.assertIn("The link to the about page is broken.", [p["whats_wrong"] for p in r["problems"]])
+        self.assertTrue(r["partial"] and "left out" in r["score_math"])
+
+    def test_can_fetch(self):
+        g = checker.parse_robots("User-agent: *\nDisallow: /\nAllow: /pub\nDisallow: /pub/x$\n")
+        self.assertEqual([readiness.can_fetch(g, "GPTBot", p) for p in ("/", "/pub", "/pub/x", "/pub/xy")], [False, True, False, True])
 
 
 class Scorer(unittest.TestCase):
-    def test_perfect(self):
-        r = checker.score(GOOD)
-        self.assertEqual(r["score"], 100)
-        self.assertEqual(r["top_fixes"], [])
-        self.assertEqual(sum(b["max"] for b in r["breakdown"]), 100)
-
-    def test_empty(self):
-        r = checker.score({"crawlers": [{"crawler": c, "status": "blocked"} for c, _ in checker.AI_CRAWLERS]})
-        self.assertEqual(r["score"], 0)
-        self.assertEqual(len(r["top_fixes"]), 3)
-
-    def test_partial_and_blocked(self):
-        f = dict(GOOD, llms_txt_present=False, llms_txt_valid=False)
-        f["crawlers"] = [dict(c, status="blocked") if c["crawler"] == "GPTBot" else c for c in GOOD["crawlers"]]
-        r = checker.score(f)
-        self.assertEqual(r["score"], 100 - 15 - 2)
-        self.assertTrue(any("llms.txt" in x for x in r["top_fixes"]))
-
     def test_robots_parser(self):
         g = checker.parse_robots("User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nUser-agent: CCBot\nDisallow: /\n\nUser-agent: ClaudeBot\nDisallow: /private\n")
         self.assertEqual(checker.crawler_status(g, "GPTBot")[0], "blocked")

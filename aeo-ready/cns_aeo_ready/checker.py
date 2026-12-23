@@ -1,4 +1,4 @@
-"""check_site: fetch a site's public files and score how ready it is for AI assistants. Read-only, nothing stored."""
+"""Read a site's home page, robots.txt, llms.txt and sitemap.xml into facts (used by generate_fixes). Scoring is in readiness.py."""
 import json
 import re
 from html.parser import HTMLParser
@@ -44,13 +44,18 @@ class _Page(HTMLParser):
         self._h = None
         self._hbuf = []
         self.tels = []
+        self.h1, self.robots_meta, self.site_name = [], "", ""
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == "title":
-            self._in_title = True
+            self._in_title = not self.title      # the first one only: icons (svg) carry their own <title>
         elif tag == "meta" and (a.get("name") or "").lower() == "description":
             self.desc = (a.get("content") or "").strip()
+        elif tag == "meta" and (a.get("name") or "").lower() == "robots":
+            self.robots_meta = a.get("content") or ""
+        elif tag == "meta" and (a.get("property") or "").lower() == "og:site_name":
+            self.site_name = (a.get("content") or "").strip()
         elif tag == "script":
             if "ld+json" in (a.get("type") or "").lower():
                 self._in_ld, self._ldbuf = True, []
@@ -83,6 +88,8 @@ class _Page(HTMLParser):
             self._href = None
         elif tag == self._h:
             self.headings.append(" ".join("".join(self._hbuf).split()))
+            if tag == "h1":
+                self.h1.append(self.headings[-1])
             self._h = None
 
     def handle_data(self, d):
@@ -283,69 +290,3 @@ def collect(url, fetcher=None):
     if len(text) < 300:
         notes.append("The home page has very little readable text. If it loads with JavaScript, many AI crawlers will see an empty page.")
     return facts
-
-
-def score(facts):
-    """Pure function: facts -> {score, grade, breakdown, top_fixes}. Max 100."""
-    b = []
-
-    def add(key, label, pts, mx, detail, fix=None):
-        b.append({"check": key, "label": label, "points": round(pts, 1), "max": mx, "detail": detail, "_fix": fix})
-
-    cr = facts.get("crawlers", [])
-    if cr:
-        ok = sum(1 for c in cr if c["status"] == "allowed") + 0.5 * sum(1 for c in cr if c["status"] == "blocked_partly")
-        blocked = [c["crawler"] for c in cr if c["status"] == "blocked"]
-        partly = [c["crawler"] for c in cr if c["status"] == "blocked_partly"]
-        add("ai_crawlers", "AI crawlers can get in", 20 * ok / len(cr), 20,
-            "%d of %d AI crawlers are fully allowed%s%s." % (sum(1 for c in cr if c["status"] == "allowed"), len(cr),
-                                                            "; blocked: " + ", ".join(blocked) if blocked else "",
-                                                            "; blocked from some paths: " + ", ".join(partly) if partly else ""),
-            "Your robots.txt blocks %s. Remove those blocks so AI assistants can read your site." % ", ".join(blocked) if blocked else None)
-    else:
-        add("ai_crawlers", "AI crawlers can get in", 0, 20, "Not checked.")
-    lp, lv = facts.get("llms_txt_present"), facts.get("llms_txt_valid")
-    add("llms_txt", "llms.txt file", (10 if lp else 0) + (5 if lv else 0), 15,
-        "Found and looks valid." if lv else ("Found, but it does not look like a valid llms.txt." if lp else "Not found."),
-        "Add an llms.txt file at the top of your site. It gives AI assistants a short, clean summary of your business." if not lv else None)
-    sc = (6 if facts.get("jsonld_blocks") and not facts.get("jsonld_invalid_blocks", 0) >= facts.get("jsonld_blocks", 0) else 0) \
-        + (10 if facts.get("has_business_schema") else 0) + (4 if facts.get("has_faq_schema") else 0)
-    add("schema", "Schema markup (JSON-LD)", sc, 20,
-        ("Types found: " + ", ".join(facts.get("jsonld_types", [])) + ".") if facts.get("jsonld_types") else "No JSON-LD found.",
-        "Add LocalBusiness or Organization schema (JSON-LD) with your name, address, phone and hours." if not facts.get("has_business_schema") else None)
-    t, d = bool(facts.get("title")), bool(facts.get("meta_description"))
-    add("title_meta", "Page title and description", (4 if t else 0) + (4 if d else 0), 8,
-        "Title %s, description %s." % ("found" if t else "missing", "found" if d else "missing"),
-        "Write a clear page title and meta description that say what you do and where." if not (t and d) else None)
-    ph, ad = bool(facts.get("phones_found")), bool(facts.get("addresses_found"))
-    add("contact", "Phone and address on the page", (6 if ph else 0) + (6 if ad else 0), 12,
-        "Phone %s, address %s." % ("found" if ph else "not found", "found" if ad else "not found")
-        + (" The phone in your schema does not match the page." if facts.get("schema_phone_matches_page") is False else ""),
-        "Put your business name, full address and phone number in plain text on the home page, written the same way everywhere." if not (ph and ad) else None)
-    add("faq", "FAQ answers", 8 if facts.get("faq_on_page") else 0, 8,
-        "FAQ content found." if facts.get("faq_on_page") else "No FAQ content found.",
-        "Add a short FAQ with real customer questions and plain answers. AI assistants quote these." if not facts.get("faq_on_page") else None)
-    add("about", "About or facts page", 6 if facts.get("about_or_facts_link") else 0, 6,
-        "Link found." if facts.get("about_or_facts_link") else "No link to an about or facts page.",
-        "Add an About or Facts page: who you are, what you do, where, since when, and how to reach you." if not facts.get("about_or_facts_link") else None)
-    add("sitemap", "Sitemap", 6 if facts.get("sitemap_present") else 0, 6,
-        "Found." if facts.get("sitemap_present") else "Not found.",
-        "Publish a sitemap.xml and list it in robots.txt." if not facts.get("sitemap_present") else None)
-    add("https", "Secure connection (https)", 5 if facts.get("https") else 0, 5,
-        "Yes." if facts.get("https") else "No.", "Serve your site over https." if not facts.get("https") else None)
-    total = round(sum(x["points"] for x in b))
-    grade = "Strong" if total >= 80 else "Fair" if total >= 55 else "Weak" if total >= 30 else "Barely findable"
-    gaps = sorted((x for x in b if x["_fix"]), key=lambda x: x["points"] - x["max"])
-    fixes = [x["_fix"] for x in gaps][:3]
-    for x in b:
-        x.pop("_fix")
-    return {"score": total, "grade": grade, "breakdown": b, "top_fixes": fixes}
-
-
-def check_site(url, fetcher=None):
-    facts = collect(url, fetcher)
-    if "error" in facts:
-        return {"ok": False, "error": facts["error"]}
-    r = score(facts)
-    return {"ok": True, "summary": "AEO readiness score: %d out of 100 (%s)." % (r["score"], r["grade"]),
-            "url": facts["final_url"], **r, "details": facts}

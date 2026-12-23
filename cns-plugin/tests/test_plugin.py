@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ["CNS_PLUGIN_HMAC_KEYS"] = "k1:0123456789abcdef0123,k0:fedcba9876543210fedc"
 os.environ["CNS_PLUGIN_SALT"] = "testsalt123"
-from cns_plugin import tokens, tools
+from cns_plugin import tokens, tools, visibility
 from cns_plugin.app import App
 from cns_plugin.config import Config
 from cns_plugin.mcp_http import make_server
@@ -279,7 +279,8 @@ class Unit(unittest.TestCase):
             self.assertTrue(t["annotations"]["readOnlyHint"], t["name"])
             self.assertLessEqual(len(t["description"]), 320)
             self.assertNotIn("—", t["description"])
-        self.assertEqual([t["name"] for t in tools.TOOLS], ["show_options", "mini_assessment", "aeo_score", "full_assessment", "aeo_fixes",
+        self.assertEqual([t["name"] for t in tools.TOOLS], ["show_options", "mini_assessment", "aeo_score", "get_visibility_questions", "score_visibility",
+                         "full_assessment", "aeo_fixes",
                          "list_templates", "search_templates", "read_template", "discovery_guide"])
 
     def test_mini_assessment(self):
@@ -291,6 +292,23 @@ class Unit(unittest.TestCase):
         self.assertIn("invoices", r["recommendation"])
         self.assertEqual(tools.mini_assessment(dict(a, path="growth", focus="followup", load="medium"))["recommendation"][:10], "Start with")
         self.assertIn("problems", tools.mini_assessment(dict(a, size="huge")))
+
+    def test_visibility(self):
+        qs = visibility.questions("parking lot striping", "Atlanta, GA", "property managers")["questions"]
+        self.assertEqual(len(set(qs)), 5)
+        res = [{"question": q, "businesses": ["Best Lines", "Thrare Contracting"] if i == 0 else ["Best Lines"]} for i, q in enumerate(qs)]
+        r = tools.score_visibility({"business_name": "Thrare Contracting LLC", "url": "https://www.thrarecontracting.com", "results": res})
+        self.assertEqual((r["visibility_score"], r["answers"][0]["position"], r["named_most_often"]), (20, 2, [{"business": "Best Lines", "answers": 5}]))
+        # a question that names the business, or a repeat, never counts; too few real ones means no score at all
+        bad = res[:2] + [{"question": "Is Thrare Contracting good?", "businesses": ["Thrare Contracting"]}, dict(res[0])]
+        r = tools.score_visibility({"business_name": "Thrare Contracting", "url": "thrarecontracting.com", "results": bad})
+        self.assertEqual((r["ok"], r["status"], len(r["skipped"])), (False, "not measured", 2))
+        self.assertNotIn("visibility_score", r)
+        n = visibility._norm
+        self.assertFalse(visibility._same("Pro Striping Co", n("Pro")))
+        self.assertTrue(visibility._same("Thrare Contracting", n("Thrare Contracting Services LLC")))
+        with self.assertRaises(tools.RpcError):
+            tools.score_visibility({"business_name": "A", "url": "a.com", "results": [{"question": "x"}]})
 
     def test_member_tools(self):
         p = self.app.plugin_for("m@acme.com")
@@ -395,7 +413,7 @@ class E2E(unittest.TestCase):
         st, r = self.rpc(at, "initialize", {"protocolVersion": "2025-06-18"})
         self.assertEqual(r["result"]["serverInfo"]["name"], "CloudNSite")
         st, r = self.rpc(at, "tools/list")
-        self.assertEqual(len(r["result"]["tools"]), 9)
+        self.assertEqual(len(r["result"]["tools"]), 11)
         st, r = self.rpc(at, "tools/call", {"name": "show_options", "arguments": {}})
         self.assertIn("mini_assessment", r["result"]["content"][0]["text"])
         st, r = self.rpc(at, "tools/call", {"name": "mini_assessment", "arguments": {}})

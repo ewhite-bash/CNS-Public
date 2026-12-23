@@ -9,10 +9,13 @@ import ipaddress
 import os
 import socket
 import ssl
+import threading
+import time
 from urllib.parse import urljoin, urlsplit
 
 USER_AGENT = "CloudNSite-AEO-Check/0.1 (+https://cloudnsite.com)"
 TIMEOUT = 8
+TOTAL_SECONDS = 15       # whole get(), so a server that drips bytes cannot hold a worker
 MAX_BYTES = 1_500_000
 MAX_REDIRECTS = 3
 MAX_FETCHES = 6
@@ -116,16 +119,22 @@ def _conn(scheme, host, port, ip):
 class Fetcher:
     """One budget of at most MAX_FETCHES requests (redirect hops count)."""
 
-    def __init__(self, max_fetches=MAX_FETCHES):
+    def __init__(self, max_fetches=MAX_FETCHES, seconds=None):
+        self.stop = time.monotonic() + seconds if seconds else None
         self.left = max_fetches
+        self._lock = threading.Lock()
 
     def get(self, url):
         """Return dict(url, status, content_type, body (str), truncated). Raises Refused or FetchError."""
+        end = min(time.monotonic() + TOTAL_SECONDS, self.stop or float("inf"))
         for _ in range(MAX_REDIRECTS + 1):
+            if time.monotonic() > end:
+                raise FetchError("took too long")
             scheme, host, port, path, ips = check_url(url)
-            if self.left <= 0:
-                raise FetchError("request limit reached for this check")
-            self.left -= 1
+            with self._lock:
+                if self.left <= 0:
+                    raise FetchError("request limit reached for this check")
+                self.left -= 1
             c = _conn(scheme, host, port, ips[0])
             try:
                 c.request("GET", path, headers={"User-Agent": USER_AGENT, "Accept": "text/html,text/plain,application/xml,*/*;q=0.5",
@@ -140,7 +149,9 @@ class Fetcher:
                     continue
                 chunks, n = [], 0
                 while n < MAX_BYTES:
-                    b = r.read(min(65536, MAX_BYTES - n))
+                    if time.monotonic() > end:
+                        raise FetchError("took too long")
+                    b = r.read1(min(65536, MAX_BYTES - n))
                     if not b:
                         break
                     chunks.append(b)

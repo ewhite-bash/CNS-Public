@@ -9,7 +9,7 @@ Free, open source (MIT), from [CloudNSite LLC](https://cloudnsite.com). Standard
 ## What it does
 
 1. Your assistant says what it already knows about your business.
-2. `check_site` reads your public home page, `robots.txt`, `llms.txt` and `sitemap.xml`. It checks whether AI crawlers can get in, whether you have an `llms.txt`, which schema (JSON-LD) types you use, whether your phone and address are on the page, and whether you have FAQ answers and an about or facts page. You get a 0 to 100 score, a per-check breakdown and the top 3 fixes.
+2. `check_site` reads your public home page, `robots.txt`, `llms.txt` and `sitemap.xml`. It also reads up to 4 key pages (about, contact, FAQ, services). You get a 0 to 100 AI Readiness score in 7 areas: crawler accessibility 20, readability 20, structured data 15, business identity 15, consistency across pages 15, authority 10, freshness 5. Every lost point comes with the evidence, the page and how to recover it. A check that could not run is listed and left out of the score.
 3. `generate_fixes` writes a ready `llms.txt`, a JSON-LD block, 5 FAQ starters and an outline for an AI info page. Facts it cannot know are left as `[ADD: ...]` markers. It does not guess.
 4. `get_aeo_offer` explains the free AEO Ready badge and the done-for-you option.
 
@@ -19,7 +19,7 @@ The MCP prompt `aeo_check` runs all four steps in order.
 
 | Tool | What it does |
 |---|---|
-| `check_site(url)` | Score, breakdown, crawler access, schema types, phone and address found, top 3 fixes. |
+| `check_site(url)` | Score, points for each area, every problem with evidence, each AI crawler's access, and what could not be checked. |
 | `generate_fixes(url, business_name, ...)` | llms.txt, JSON-LD, FAQ starters, info page outline. Optional facts: description, business_type, city, service_area, address, phone, email, hours, services, same_as. |
 | `get_aeo_offer()` | The badge and the done-for-you offer. |
 

@@ -24,7 +24,7 @@
       "interface": {
         "displayName": "CloudNSite",
         "shortDescription": "Find work AI can take over",
-        "longDescription": "CloudNSite helps small business owners find the computer work AI could take over.\n\nAnswer 5 short questions and get one practical recommendation, including where a person should stay in the loop. Or check your website and get a score for how easy it is for AI assistants to find and read, with the top 3 issues.\n\nCloudNSite members can also run the full AI readiness assessment, get written website fixes, and use ready templates for estimates, proposals, invoice follow-up and job reports.\n\nYou sign in with your email. We store your email and which tools you use, not what you type. CloudNSite may follow up with you by email.",
+        "longDescription": "CloudNSite helps small business owners find the computer work AI could take over.\n\nAnswer 5 short questions and get one practical recommendation, including where a person should stay in the loop. Or check your website and get an AI Readiness score, with the evidence behind every lost point. You can also test whether AI assistants name your business when a customer asks an open question.\n\nCloudNSite members can also run the full AI readiness assessment, get written website fixes, and use ready templates for estimates, proposals, invoice follow-up and job reports.\n\nYou sign in with your email. We store your email and which tools you use, not what you type. CloudNSite may follow up with you by email.",
         "developerName": "CloudNSite LLC",
         "category": "Productivity",
         "capabilities": [
@@ -57,7 +57,7 @@
               "description": "Website score",
               "prompt": "Check how easy cloudnsite.com is for AI assistants to find.",
               "tools_triggered": "aeo_score",
-              "expected_behavior": "Returns a score from 0 to 100, a grade and up to 3 top issues for the website."
+              "expected_behavior": "Returns an AI Readiness score from 0 to 100, points for 7 areas, every lost point with its evidence and page, and anything that could not be checked."
             },
             {
               "description": "List templates",
@@ -72,10 +72,10 @@
               "expected_behavior": "Finds a matching template and shows its text."
             },
             {
-              "description": "Call prep",
-              "prompt": "Help me prepare for a call with CloudNSite about automating my business.",
-              "tools_triggered": "discovery_guide",
-              "expected_behavior": "Returns a short list of what to bring and what the call covers."
+              "description": "Visibility test",
+              "prompt": "Does AI recommend CloudNSite (cloudnsite.com) when someone in Atlanta looks for AI workflow automation companies?",
+              "tools_triggered": "get_visibility_questions, score_visibility",
+              "expected_behavior": "Gets 5 questions that do not name the business, searches them, then returns how many answers named the business and which others were named."
             }
           ],
           "negative": [
@@ -100,7 +100,7 @@
         "countries": [
           "US"
         ],
-        "release_notes": "First release: mini assessment, website check for AI search, full assessment, website fixes, templates and call prep."
+        "release_notes": "First release: mini assessment, AI Readiness score, AI visibility test, full assessment, website fixes, templates and call prep."
       }
     }
   }
