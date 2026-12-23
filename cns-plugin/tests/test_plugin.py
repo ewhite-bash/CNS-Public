@@ -49,12 +49,12 @@ class Unit(unittest.TestCase):
     # ---- gates
     def test_gates(self):
         c = self.cfg
-        self.assertTrue(c.allowed("mini_assessment", "anyone@gmail.com"))
-        self.assertFalse(c.allowed("full_assessment", "anyone@gmail.com"))
-        self.assertTrue(c.allowed("full_assessment", "vip@gmail.com"))        # verified email
-        self.assertTrue(c.allowed("full_assessment", "x@acme.com"))           # non-free domain
-        self.assertFalse(c.allowed("full_assessment", "other@gmail.com"))     # free-mail domain entry ignored
-        self.assertFalse(c.allowed("full_assessment", "bad@acme.com"))        # revoked email
+        self.assertTrue(c.allowed("aeo_score", "anyone@gmail.com"))
+        self.assertFalse(c.allowed("aeo_fixes", "anyone@gmail.com"))
+        self.assertTrue(c.allowed("aeo_fixes", "vip@gmail.com"))        # verified email
+        self.assertTrue(c.allowed("aeo_fixes", "x@acme.com"))           # non-free domain
+        self.assertFalse(c.allowed("aeo_fixes", "other@gmail.com"))     # free-mail domain entry ignored
+        self.assertFalse(c.allowed("aeo_fixes", "bad@acme.com"))        # revoked email
         self.assertFalse(c.allowed("unknown_skill", "other@gmail.com"))       # default is members only
 
     def test_revoked_domain(self):
@@ -261,37 +261,34 @@ class Unit(unittest.TestCase):
     def test_locked_message_and_analytics(self):
         p = self.app.plugin_for("nobody@gmail.com")
         r = p.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-                      "params": {"name": "full_assessment", "arguments": {"answers": {"secret": "private text"}}}}, "nobody@gmail.com")
+                      "params": {"name": "aeo_fixes", "arguments": {"answers": {"secret": "private text"}}}}, "nobody@gmail.com")
         txt = r["result"]["content"][0]["text"]
         self.assertIn("This one is locked", txt)
         self.assertIn("https://cloudnsite.com", txt)
         self.assertNotIn("Book", txt)
         self.assertNotIn("—", txt)
         ev = self.app.db.q("SELECT * FROM events")
-        self.assertEqual([(e["skill"], e["outcome"]) for e in ev], [("full_assessment", "locked")])
+        self.assertEqual([(e["skill"], e["outcome"]) for e in ev], [("aeo_fixes", "locked")])
         self.assertNotIn("nobody", json.dumps([dict(e) for e in ev]))   # hashed id only
         self.assertNotIn("private", json.dumps([dict(e) for e in ev]))
         ru = self.app.db.rollup()
-        self.assertEqual(ru["top_skills"][0]["skill"], "full_assessment")
+        self.assertEqual(ru["top_skills"][0]["skill"], "aeo_fixes")
 
     def test_tools_annotations_and_descriptions(self):
         for t in tools.TOOLS:
             self.assertTrue(t["annotations"]["readOnlyHint"], t["name"])
             self.assertLessEqual(len(t["description"]), 320)
             self.assertNotIn("—", t["description"])
-        self.assertEqual([t["name"] for t in tools.TOOLS], ["show_options", "mini_assessment", "aeo_score", "get_visibility_questions", "score_visibility",
-                         "full_assessment", "aeo_fixes",
+        self.assertEqual([t["name"] for t in tools.TOOLS], ["show_options", "aeo_score", "get_visibility_questions", "score_visibility",
+                         "aeo_fixes",
                          "list_templates", "search_templates", "read_template", "discovery_guide"])
 
-    def test_mini_assessment(self):
-        r = tools.mini_assessment({})
-        self.assertEqual(len(r["questions"]), 1)
-        a = {"path": "ops", "size": "11-50", "focus": "billing", "load": "10to20", "review": "exceptions"}
-        r = tools.mini_assessment(a)
-        self.assertIn("recommendation", r)
-        self.assertIn("invoices", r["recommendation"])
-        self.assertEqual(tools.mini_assessment(dict(a, path="growth", focus="followup", load="medium"))["recommendation"][:10], "Start with")
-        self.assertIn("problems", tools.mini_assessment(dict(a, size="huge")))
+    def test_split_from_workflow_assessment(self):
+        # Eric 2026-12-23 "Split the jobs": no assessment tool here, one pointer to it, and an old call gets a clear error
+        self.assertFalse([t["name"] for t in tools.TOOLS if "assessment" in t["name"] or "take over" in t["description"]])
+        self.assertEqual(tools.START_TEXT.count(tools.MIN_URL), 1)
+        r = self.app.plugin_for("m@acme.com").handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "mini_assessment", "arguments": {}}}, "m@acme.com")
+        self.assertEqual(r["error"]["code"], -32602)
 
     def test_visibility(self):
         qs = visibility.questions("parking lot striping", "Atlanta, GA", "property managers")["questions"]
@@ -315,7 +312,6 @@ class Unit(unittest.TestCase):
         call = lambda n, a: p.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": n, "arguments": a}}, "m@acme.com")["result"]
         self.assertIn("Estimate", call("list_templates", {})["content"][0]["text"])
         self.assertIn("Body of estimate", call("read_template", {"id": "estimate"})["content"][0]["text"])
-        self.assertIn("questions", call("full_assessment", {"answers": {}})["content"][0]["text"])
         self.assertIn("Prepare", call("discovery_guide", {})["content"][0]["text"])
 
 
@@ -413,18 +409,18 @@ class E2E(unittest.TestCase):
         st, r = self.rpc(at, "initialize", {"protocolVersion": "2025-06-18"})
         self.assertEqual(r["result"]["serverInfo"]["name"], "CloudNSite")
         st, r = self.rpc(at, "tools/list")
-        self.assertEqual(len(r["result"]["tools"]), 11)
+        self.assertEqual(len(r["result"]["tools"]), 9)
         st, r = self.rpc(at, "tools/call", {"name": "show_options", "arguments": {}})
-        self.assertIn("mini_assessment", r["result"]["content"][0]["text"])
-        st, r = self.rpc(at, "tools/call", {"name": "mini_assessment", "arguments": {}})
+        self.assertIn("score_visibility", r["result"]["content"][0]["text"])
+        st, r = self.rpc(at, "tools/call", {"name": "get_visibility_questions", "arguments": {"service": "striping", "place": "Atlanta"}})
         self.assertIn("questions", r["result"]["content"][0]["text"])
-        st, r = self.rpc(at, "tools/call", {"name": "full_assessment", "arguments": {}})
+        st, r = self.rpc(at, "tools/call", {"name": "discovery_guide", "arguments": {}})
         self.assertIn("This one is locked", r["result"]["content"][0]["text"])
         # add as member -> unlocks (config reloads without a restart)
         self.cfgp.write_text(json.dumps({"public_base_url": self.base, "library_dir": str(Path(self.d) / "lib"), "db_path": "t.sqlite3",
                                          "outbox_path": "outbox.jsonl", "members": {"emails": ["pat@example.org"]}}))
-        st, r = self.rpc(at, "tools/call", {"name": "full_assessment", "arguments": {}})
-        self.assertIn("questions", r["result"]["content"][0]["text"])
+        st, r = self.rpc(at, "tools/call", {"name": "discovery_guide", "arguments": {}})
+        self.assertIn("Prepare", r["result"]["content"][0]["text"])
         self.assertNotIn("locked", r["result"]["content"][0]["text"])
         # refresh works over HTTP
         st, _, b = self.req("POST", "/token", {"grant_type": "refresh_token", "client_id": cid, "refresh_token": tok["refresh_token"]}, form=True)
@@ -433,11 +429,11 @@ class E2E(unittest.TestCase):
         out = subprocess.run([sys.executable, "-m", "cns_plugin.server", "--config", str(self.cfgp), "leads"], capture_output=True, text=True,
                              cwd=str(Path(__file__).resolve().parents[1]), timeout=20).stdout
         self.assertIn("pat@example.org,example.org,0,", out)
-        self.assertIn("full_assessment", out)
+        self.assertIn("discovery_guide", out)
         out = subprocess.run([sys.executable, "-m", "cns_plugin.server", "--config", str(self.cfgp), "rollup"], capture_output=True, text=True,
                              cwd=str(Path(__file__).resolve().parents[1]), timeout=20).stdout
         self.assertIn("Funnel: sign-ins 1", out)
-        self.assertIn("full_assessment", out)
+        self.assertIn("discovery_guide", out)
 
 
 if __name__ == "__main__":

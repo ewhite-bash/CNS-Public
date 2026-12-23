@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "cloudnsite",
   "version": "1.0.0",
-  "description": "Find computer work AI could take over in a small business, and check a website for AI search.",
+  "description": "Score how well AI assistants can read a business website, and test whether they name the business.",
   "author": {
     "name": "CloudNSite LLC",
     "url": "https://cloudnsite.com"
@@ -10,26 +10,26 @@
   "homepage": "https://cloudnsite.com",
   "license": "MIT",
   "keywords": [
-    "small business",
-    "automation",
-    "ai readiness",
     "ai search",
+    "ai visibility",
     "aeo",
-    "templates",
-    "invoices",
-    "estimates"
+    "website check",
+    "small business",
+    "llms.txt",
+    "schema markup",
+    "templates"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "CloudNSite",
-        "shortDescription": "Find work AI can take over",
-        "longDescription": "CloudNSite helps small business owners find the computer work AI could take over.\n\nAnswer 5 short questions and get one practical recommendation, including where a person should stay in the loop. Or check your website and get an AI Readiness score, with the evidence behind every lost point. You can also test whether AI assistants name your business when a customer asks an open question.\n\nCloudNSite members can also run the full AI readiness assessment, get written website fixes, and use ready templates for estimates, proposals, invoice follow-up and job reports.\n\nYou sign in with your email. We store your email and which tools you use, not what you type. CloudNSite may follow up with you by email.",
+        "displayName": "CloudNSite AI Visibility",
+        "shortDescription": "See if AI can find your business",
+        "longDescription": "CloudNSite AI Visibility shows small business owners how AI assistants see their business.\n\nCheck your website and get an AI Readiness score, with the evidence behind every lost point. Then test whether AI assistants name your business when a customer asks an open question, and which competitors they name instead.\n\nCloudNSite members can also get the written website fixes and use ready templates for estimates, proposals, invoice follow-up and job reports.\n\nYou sign in with your email. We store your email and which tools you use, not what you type. CloudNSite may follow up with you by email.",
         "developerName": "CloudNSite LLC",
         "category": "Productivity",
         "capabilities": [
-          "Assess business tasks",
           "Check a website for AI search",
+          "Test whether AI names a business",
           "Read business templates"
         ],
         "websiteURL": "https://cloudnsite.com",
@@ -37,9 +37,9 @@
         "privacyPolicyURL": "https://computer-work-is-for-bots.netlify.app/privacy",
         "termsOfServiceURL": "https://cloudnsite.com/terms",
         "defaultPrompt": [
-          "Where is my team wasting time on computer work?",
-          "Which tasks in my small business could AI take over?",
-          "Is my website easy for AI assistants to find?"
+          "Is my website easy for AI assistants to find?",
+          "Does AI recommend my business?",
+          "Which competitors does AI name instead of me?"
         ],
         "composerIcon": "./assets/logo.png",
         "logo": "./assets/logo.png"
@@ -48,10 +48,10 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Mini assessment",
-              "prompt": "Which tasks in my small business could AI take over? Growth is the problem and we have 10 people.",
-              "tools_triggered": "mini_assessment",
-              "expected_behavior": "Asks the remaining short questions one at a time, then returns one recommendation, a point where a person should stay in the loop, and a next step."
+              "description": "What it does",
+              "prompt": "What can CloudNSite do for my business?",
+              "tools_triggered": "show_options",
+              "expected_behavior": "Lists the website check, the AI visibility test and the member tools, and links to the separate workflow assessment."
             },
             {
               "description": "Website score",
@@ -100,7 +100,7 @@
         "countries": [
           "US"
         ],
-        "release_notes": "First release: mini assessment, AI Readiness score, AI visibility test, full assessment, website fixes, templates and call prep."
+        "release_notes": "First release: AI Readiness score, AI visibility test, website fixes, templates and call prep."
       }
     }
   }
