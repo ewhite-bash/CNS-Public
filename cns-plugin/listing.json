@@ -1,0 +1,16 @@
+{
+  "app_name": "CloudNSite",
+  "developer": "Computer Work is for bots",
+  "short_description": "Find where AI can save your small business time, and check your site.",
+  "long_description": "CloudNSite helps small business owners see where AI can take over repeat computer work. Take a free 5 question mini assessment and get one practical recommendation. Check a website for AI search (AEO/GEO) and get a score with the top 3 issues. Members also get the full AI readiness assessment, the written fixes for AI search, ready templates for estimates, proposals, invoice follow-up and job reports, and a guide to prepare for a call. Sign in with your email. We store your email and which skills you use, never what you type. CloudNSite LLC. Computer Work is for bots.",
+  "example_prompts": [
+    "Which tasks in my small business could AI take over?",
+    "Where is my team wasting time on computer work?",
+    "Does ChatGPT know about my business?",
+    "Why doesn't my business show up in AI answers?",
+    "Prepare me for a call about automating my business"
+  ],
+  "categories": ["Business", "Productivity"],
+  "privacy_policy_url": "https://computer-work-is-for-bots.netlify.app/privacy",
+  "website": "https://cloudnsite.com"
+}

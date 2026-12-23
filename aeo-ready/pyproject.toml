@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cloudnsite-aeo-ready"
+version = "0.1.0"
+description = "Check how findable a business is to AI assistants, get a score, and get ready-to-use fixes: llms.txt, schema, FAQ answers. Read-only MCP server."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "CloudNSite LLC" }]
+keywords = ["mcp", "model-context-protocol", "aeo", "ai-search", "llms-txt", "schema", "small-business"]
+classifiers = ["License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3", "Topic :: Office/Business"]
+
+[project.urls]
+Homepage = "https://cloudnsite.com/mini-assessment"
+Repository = "https://github.com/ewhite-bash/CNS-Public"
+
+[project.scripts]
+cns-aeo-ready-mcp = "cns_aeo_ready.mcp_server:main"
+
+[tool.setuptools]
+packages = ["cns_aeo_ready"]
