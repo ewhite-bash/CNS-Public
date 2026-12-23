@@ -7,7 +7,9 @@ from cns_aeo_ready import checker, mcp_server as aeo_srv
 from mover import library
 
 MIN_URL = "https://cloudnsite.com/mini-assessment"
-LOCKED = "This one is locked.\nBook your free mini assessment call: " + MIN_URL
+SITE = "https://cloudnsite.com"
+# OpenAI plugin guideline 5.1: say why it is unavailable and link to information only, never a checkout or an upgrade push.
+LOCKED = "This one is locked. It is for CloudNSite members, and your email is not on the member list.\nAbout CloudNSite: " + SITE
 PROTOCOL, SUPPORTED = "2025-06-18", ("2025-06-18", "2025-03-26", "2024-11-05")
 ANN = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
 ANN_WEB = dict(ANN, openWorldHint=True)
@@ -23,16 +25,16 @@ def _tool(name, title, desc, props=None, required=(), ann=ANN):
 _AEO_FIX_PROPS = next(t for t in aeo_srv.TOOLS if t["name"] == "generate_fixes")["inputSchema"]["properties"]
 
 TOOLS = [
-    _tool("start", "CloudNSite: what do you want to do?",
-          "Start here for AI help with a small business: find tasks AI could take over, check if AI assistants know your business, "
-          "or get ready-made templates. Lists what CloudNSite can do.", {}),
-    _tool("mini_assessment", "Free mini assessment",
-          "Free. Answer 5 short questions about your business and get one practical recommendation. Good for: Which tasks in my small "
+    _tool("show_options", "Show what CloudNSite can do",
+          "Lists what CloudNSite can do for a small business: find tasks AI could take over, check a website for AI search, "
+          "and ready-made templates. Use when someone asks what CloudNSite offers.", {}),
+    _tool("mini_assessment", "Mini assessment",
+          "Asks 5 short questions about a business and returns one practical recommendation. Use for: Which tasks in my small "
           "business could AI take over? Where is my team wasting time on computer work?",
           {"answers": ANS}),
-    _tool("aeo_score", "Free AI search score for a website",
-          "Free. Checks a website for AI search (AEO/GEO) and returns a score with the top 3 issues. Good for: Does ChatGPT know about "
-          "my business? Why doesn't my business show up in AI answers?",
+    _tool("aeo_score", "AI search score for a website",
+          "Reads a public website and scores how easy it is for AI assistants to find and read, with the top 3 issues. It does not ask "
+          "any assistant what it knows. Use for: Why doesn't my business show up in AI answers?",
           {"url": {"type": "string", "description": "The business website, for example https://example.com"}}, ["url"], ANN_WEB),
     _tool("full_assessment", "Full AI readiness assessment (members)",
           "Members. Full AI readiness assessment for my company: hours saved, where AI can help, first workflow, review points and "
@@ -41,27 +43,33 @@ TOOLS = [
     _tool("aeo_fixes", "AI search fixes (members)",
           "Members. Writes the fixes for a website that AI assistants cannot find: llms.txt, schema markup and FAQ starters.",
           _AEO_FIX_PROPS, ["url", "business_name"], ANN_WEB),
-    _tool("skills_library", "Ready templates library (members)",
-          "Members. Ready templates for estimates, proposals, invoice follow-up and job reports. List, search or read a skill.",
-          {"action": {"type": "string", "enum": ["list", "search", "read", "business_context"]},
-           "query": {"type": "string"}, "id": {"type": "string"}}),
+    _tool("list_templates", "List ready templates (members)",
+          "Members. Lists the ready templates for a small business: estimates, proposals, invoice follow-up, job reports and more.", {}),
+    _tool("search_templates", "Search ready templates (members)",
+          "Members. Finds templates that match a word or task, for example invoice follow-up.",
+          {"query": {"type": "string", "description": "What the template should help with"}}, ["query"]),
+    _tool("read_template", "Read one template (members)",
+          "Members. Returns the full text of one template. Get the id from list_templates or search_templates.",
+          {"id": {"type": "string", "description": "Template id"}}, ["id"]),
     _tool("discovery_guide", "Call prep guide (members)",
           "Members. Prepare for a call about automating my business: what to bring and what we will cover.", {}),
 ]
 
+TEMPLATES = ("list_templates", "search_templates", "read_template")
+
 START_TEXT = """CloudNSite (Computer Work is for bots). What do you want to do?
 
-Free:
+Open to everyone who signs in:
 - mini_assessment: 5 short questions, 1 practical recommendation for your business.
 - aeo_score: a score for how findable your website is to AI assistants, with the top 3 issues.
 
-Members (email sign-in unlocks them when your email is on the member list):
+For members (your email has to be on the member list):
 - full_assessment: the full AI readiness report.
 - aeo_fixes: the written llms.txt, schema and FAQ fixes.
-- skills_library: ready templates for estimates, proposals, invoice follow-up and job reports.
+- list_templates, search_templates, read_template: ready templates for estimates, proposals, invoice follow-up and job reports.
 - discovery_guide: how to prepare for a call with CloudNSite.
 
-Not a member yet? Book your free mini assessment call: """ + MIN_URL
+About CloudNSite: """ + SITE
 
 GUIDE_TEXT = """Prepare for your call with CloudNSite
 
@@ -120,7 +128,7 @@ def mini_assessment(answers):
     rev = (r["human_review_points"] or [""])[0]
     return {"recommendation": rec, "keep_a_person_in_the_loop": rev,
             "worth_a_closer_look": look,
-            "next_step": ("Want it built around your business? Book your free mini assessment call: " + MIN_URL)}
+            "next_step": ("To talk it through with a person: " + MIN_URL)}
 
 
 def aeo_score(url):
@@ -128,7 +136,7 @@ def aeo_score(url):
     if not r.get("ok"):
         return {"ok": False, "error": r.get("error", "could not check that site")}
     return {"ok": True, "url": r["url"], "score": r["score"], "grade": r["grade"], "top_issues": r["top_fixes"][:3],
-            "more": "The written fixes are for members. Book your free mini assessment call: " + MIN_URL}
+            "more": "The written fixes are for members. About CloudNSite: " + SITE}
 
 
 class RpcError(Exception):
@@ -170,7 +178,7 @@ class Plugin:
         return out
 
     def _run(self, name, args):
-        if name == "start":
+        if name == "show_options":
             return _text(START_TEXT)
         if name == "mini_assessment":
             return _text(mini_assessment(args.get("answers", {})))
@@ -195,26 +203,20 @@ class Plugin:
             return aeo_srv.call_tool("generate_fixes", args)
         if name == "discovery_guide":
             return _text(GUIDE_TEXT)
-        if name == "skills_library":
+        if name in TEMPLATES:
             lib = self.cfg["library_dir"]
             if not lib:
                 return _text("The templates library is not available right now.", err=True)
-            act = args.get("action", "list")
-            if act == "list":
+            if name == "list_templates":
                 return _text(json.dumps(library.list_skills(lib), indent=2))
-            if act == "search":
+            if name == "search_templates":
                 if not isinstance(args.get("query"), str):
                     raise RpcError(-32602, "query (string) is required")
                 return _text(json.dumps(library.search(lib, args["query"]), indent=2))
-            if act == "read":
-                try:
-                    return _text(library.read_skill(lib, args.get("id")))
-                except ValueError as e:
-                    return _text(str(e), err=True)
-            if act == "business_context":
-                b = library.read_business(lib)
-                return _text(b if b is not None else "No business context file in this library.")
-            raise RpcError(-32602, "action must be list, search, read or business_context")
+            try:
+                return _text(library.read_skill(lib, args.get("id")))
+            except ValueError as e:
+                return _text(str(e), err=True)
 
     def handle(self, msg, email):
         has_id = "id" in msg

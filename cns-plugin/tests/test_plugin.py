@@ -113,6 +113,36 @@ class Unit(unittest.TestCase):
         code = self.outbox[-1][1]
         return cid, sid, uri, code
 
+    def test_real_assistant_callbacks(self):
+        ok = self.cfg.redirect_ok
+        for u in ("https://chatgpt.com/connector/oauth/AbC_12-x", "https://chatgpt.com/connector_platform_oauth_redirect",
+                  "https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"):
+            self.assertTrue(ok(u), u)
+        for u in ("https://chatgpt.com/connector/oauth/", "https://chatgpt.com/connector/oauth/a/../../x",
+                  "https://chatgpt.com/connector/oauth/a?next=https://evil.example", "https://chatgpt.com.evil.example/connector/oauth/a",
+                  "http://chatgpt.com/connector/oauth/a", "https://chatgpt.com/connector/oauth/a\n"):
+            self.assertFalse(ok(u), u)
+
+    def test_issuer_is_returned(self):
+        md = json.loads(self.o.as_metadata()[2])
+        self.assertTrue(md["authorization_response_iss_parameter_supported"])
+        _, sid, _, code = self.sign_in("iss@acme.com")
+        loc = self.o.verify_code({"sid": sid, "code": code}, "2.2.2.2")[1]["Location"]
+        from urllib.parse import parse_qs, urlsplit
+        self.assertEqual(parse_qs(urlsplit(loc).query)["iss"], [md["issuer"]])
+
+    def test_reviewer_signs_in_without_email(self):
+        self.cfg.get()["reviewer"] = {"enabled": True, "email": "rev@acme.com", "code": "424242"}
+        for i in range(5):
+            _, sid, _ = self.start()
+            self.o.send_email_code({"sid": sid, "email": "rev@acme.com"}, "3.3.3.%d" % i)
+            self.assertEqual(self.o.verify_code({"sid": sid, "code": "424242"}, "3.3.3.%d" % i)[0], 302)
+        self.assertEqual(self.outbox, [])
+        self.cfg.get()["reviewer"]["enabled"] = False
+        _, sid, _ = self.start()
+        self.o.send_email_code({"sid": sid, "email": "rev@acme.com"}, "3.3.3.9")
+        self.assertEqual(self.o.verify_code({"sid": sid, "code": "424242"}, "3.3.3.9")[0], 200)
+
     def test_authorize_rejects_bad_requests(self):
         _, cl = self.register()
         base = {"response_type": "code", "client_id": cl["client_id"], "redirect_uri": "http://localhost:9/cb",
@@ -225,8 +255,8 @@ class Unit(unittest.TestCase):
         self.assertEqual(rows["pat@gmail.com"]["free_mail"], 1)
         self.assertTrue(rows["lead@acme.com"]["first_seen"])
         p = self.app.plugin_for("lead@acme.com")
-        p.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "start", "arguments": {}}}, "lead@acme.com")
-        self.assertIn("start", {l["email"]: l for l in self.app.db.leads()}["lead@acme.com"]["skills_used"])
+        p.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "show_options", "arguments": {}}}, "lead@acme.com")
+        self.assertIn("show_options", {l["email"]: l for l in self.app.db.leads()}["lead@acme.com"]["skills_used"])
 
     def test_locked_message_and_analytics(self):
         p = self.app.plugin_for("nobody@gmail.com")
@@ -234,7 +264,8 @@ class Unit(unittest.TestCase):
                       "params": {"name": "full_assessment", "arguments": {"answers": {"secret": "private text"}}}}, "nobody@gmail.com")
         txt = r["result"]["content"][0]["text"]
         self.assertIn("This one is locked", txt)
-        self.assertIn("https://cloudnsite.com/mini-assessment", txt)
+        self.assertIn("https://cloudnsite.com", txt)
+        self.assertNotIn("Book", txt)
         self.assertNotIn("—", txt)
         ev = self.app.db.q("SELECT * FROM events")
         self.assertEqual([(e["skill"], e["outcome"]) for e in ev], [("full_assessment", "locked")])
@@ -248,7 +279,8 @@ class Unit(unittest.TestCase):
             self.assertTrue(t["annotations"]["readOnlyHint"], t["name"])
             self.assertLessEqual(len(t["description"]), 320)
             self.assertNotIn("—", t["description"])
-        self.assertEqual([t["name"] for t in tools.TOOLS], ["start", "mini_assessment", "aeo_score", "full_assessment", "aeo_fixes", "skills_library", "discovery_guide"])
+        self.assertEqual([t["name"] for t in tools.TOOLS], ["show_options", "mini_assessment", "aeo_score", "full_assessment", "aeo_fixes",
+                         "list_templates", "search_templates", "read_template", "discovery_guide"])
 
     def test_mini_assessment(self):
         r = tools.mini_assessment({})
@@ -263,8 +295,8 @@ class Unit(unittest.TestCase):
     def test_member_tools(self):
         p = self.app.plugin_for("m@acme.com")
         call = lambda n, a: p.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": n, "arguments": a}}, "m@acme.com")["result"]
-        self.assertIn("Estimate", call("skills_library", {"action": "list"})["content"][0]["text"])
-        self.assertIn("Body of estimate", call("skills_library", {"action": "read", "id": "estimate"})["content"][0]["text"])
+        self.assertIn("Estimate", call("list_templates", {})["content"][0]["text"])
+        self.assertIn("Body of estimate", call("read_template", {"id": "estimate"})["content"][0]["text"])
         self.assertIn("questions", call("full_assessment", {"answers": {}})["content"][0]["text"])
         self.assertIn("Prepare", call("discovery_guide", {})["content"][0]["text"])
 
@@ -363,8 +395,8 @@ class E2E(unittest.TestCase):
         st, r = self.rpc(at, "initialize", {"protocolVersion": "2025-06-18"})
         self.assertEqual(r["result"]["serverInfo"]["name"], "CloudNSite")
         st, r = self.rpc(at, "tools/list")
-        self.assertEqual(len(r["result"]["tools"]), 7)
-        st, r = self.rpc(at, "tools/call", {"name": "start", "arguments": {}})
+        self.assertEqual(len(r["result"]["tools"]), 9)
+        st, r = self.rpc(at, "tools/call", {"name": "show_options", "arguments": {}})
         self.assertIn("mini_assessment", r["result"]["content"][0]["text"])
         st, r = self.rpc(at, "tools/call", {"name": "mini_assessment", "arguments": {}})
         self.assertIn("questions", r["result"]["content"][0]["text"])

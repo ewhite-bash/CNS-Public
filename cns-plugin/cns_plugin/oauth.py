@@ -64,7 +64,7 @@ class OAuth:
 
     def as_metadata(self):
         b = self.base
-        return jresp(200, {"issuer": b, "authorization_endpoint": b + "/authorize", "token_endpoint": b + "/token",
+        return jresp(200, {"issuer": b, "authorization_response_iss_parameter_supported": True, "authorization_endpoint": b + "/authorize", "token_endpoint": b + "/token",
                            "registration_endpoint": b + "/register", "response_types_supported": ["code"],
                            "grant_types_supported": ["authorization_code", "refresh_token"],
                            "code_challenge_methods_supported": ["S256"], "token_endpoint_auth_methods_supported": ["none"],
@@ -115,7 +115,7 @@ class OAuth:
                 "<input type=email name=email placeholder='you@company.com' required autocomplete=email maxlength=254>"
                 "<input class=hp type=text name=website tabindex=-1 autocomplete=off>"
                 "<button type=submit>Send my code</button></form>"
-                "<p class=small>We store your email and which skills you use, never what you type. "
+                "<p class=small>We store your email and which tools you use, not what you type. CloudNSite may follow up with you by email. "
                 "<a href='%s/privacy'>Privacy notice</a>.</p>"
                 % (msg, html.escape(self.base), html.escape(sid), html.escape(self.base)))
         return page("Sign in to CloudNSite", body)
@@ -148,19 +148,20 @@ class OAuth:
         if form.get("website"):                 # honeypot
             return same
         c = self.cfg
+        rv = c["reviewer"]
+        is_rv = bool(rv.get("enabled") and rv.get("code") and rv.get("email", "").lower() == email)
         ok = (self.db.hit("code:ip:" + ip, c["code_per_ip_hour"], 3600)
-              and self.db.hit("code:email:" + sha(email), c["code_per_email_hour"], 3600)
+              and (is_rv or self.db.hit("code:email:" + sha(email), c["code_per_email_hour"], 3600))
               and self.db.hit("code:global", c["daily_code_cap"], 86400))
         if not ok:
             return same
-        rv = c["reviewer"]
-        if rv.get("enabled") and rv.get("email", "").lower() == email and rv.get("code"):
+        if is_rv:
             code = str(rv["code"])
         else:
             code = "%06d" % secrets.randbelow(1000000)
         self.db.x("UPDATE pending SET email=?, code_hash=?, code_exp=?, attempts=0 WHERE sid=?",
                   (email, self._code_hash(sid, code), time.time() + CODE_TTL, sid))
-        if not (rv.get("enabled") and rv.get("email", "").lower() == email):
+        if not is_rv:
             try:
                 self.mailer(email, code)
             except Exception:
@@ -198,14 +199,14 @@ class OAuth:
         ac = secrets.token_urlsafe(32)
         self.db.x("INSERT INTO authcodes VALUES(?,?,?,?,?,?,0)",
                   (sha(ac), p["client_id"], p["redirect_uri"], p["challenge"], email, time.time() + AUTHCODE_TTL))
-        qs = {"code": ac}
+        qs = {"code": ac, "iss": self.base}      # RFC 9207: ChatGPT rejects the sign-in without it
         if p["state"]:
             qs["state"] = p["state"]
         target = p["redirect_uri"] + ("&" if urlsplit(p["redirect_uri"]).query else "?") + urlencode(qs)
         if self.cfg["cta_page"]:
-            body = ("<p>You are signed in.</p><p>Want a plain plan for your business? "
-                    "<a href='%s'>Book your free mini assessment call</a>.</p>"
-                    "<p><a href='%s'>Continue to your assistant</a></p>" % (MIN_URL, html.escape(target)))
+            body = ("<p>You are signed in.</p><p><a href='%s'><b>Continue to your assistant</b></a></p>"
+                    "<p class=small>Want to talk it through with a person later? <a href='%s'>Book a call</a>.</p>"
+                    % (html.escape(target), MIN_URL))
             return 200, H, page("You are in", body)
         return 302, {"Location": target}, b""
 
@@ -259,10 +260,22 @@ class OAuth:
     def family_revoked_for(self, claims):
         return False
 
+    def support(self):
+        body = ("<p>Need help with the CloudNSite plugin? Write to <a href='mailto:ewhite@cloudnsite.com'>ewhite@cloudnsite.com</a>.</p>"
+                "<p>Did your sign-in code not arrive? Check spam, then start again from your assistant.</p>"
+                "<p><a href='%s/privacy'>Privacy notice</a></p>" % html.escape(self.base))
+        return 200, {"Content-Type": "text/html; charset=utf-8"}, page("CloudNSite support", body)
+
     def privacy(self):
-        body = ("<p>When you sign in we store your email address, the skills you use and the dates. "
-                "We never store what you type or what the assistant answers.</p>"
-                "<p>CloudNSite LLC may follow up by email about your use. Your email may also be used to build ad audiences "
-                "(retargeting). To opt out or to have your record deleted, reply to any message from us or write to ewhite@cloudnsite.com.</p>"
-                "<p>Sign-in codes are sent only because you asked for one.</p>")
+        body = ("<p>This notice covers the CloudNSite plugin, run by CloudNSite LLC.</p>"
+                "<p><b>What we collect.</b> Your email address, which tools you use, whether they worked, and the dates. We use your IP "
+                "address to limit abuse. We do not store what you type or what the assistant answers. When you ask for a website "
+                "check, we read that public website.</p>"
+                "<p><b>Why.</b> To sign you in, to run and improve the plugin, and to follow up with you about CloudNSite services. We may "
+                "look up business contact details for your email, and we may use your email to show you CloudNSite ads on other sites.</p>"
+                "<p><b>Who gets it.</b> Companies that work for us: hosting, email, customer records, contact lookup and ad platforms.</p>"
+                "<p><b>How long.</b> A sign-in code works for 10 minutes. A sign-in ends after 30 days without use. We keep your "
+                "email and usage record until you ask us to delete it.</p>"
+                "<p><b>Your choices.</b> Write to ewhite@cloudnsite.com to see your record, delete it, stop follow-up or stay out of "
+                "ads. You can disconnect the plugin in your assistant's settings at any time.</p>")
         return 200, {"Content-Type": "text/html; charset=utf-8"}, page("Privacy notice", body)

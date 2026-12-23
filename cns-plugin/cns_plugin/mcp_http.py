@@ -86,6 +86,8 @@ def make_handler(app):
                 return self._out(o.as_metadata())
             if p == "/authorize":
                 return self._out(o.authorize_get(qs, self._ip()))
+            if p == "/support":
+                return self._out(o.support())
             if p == "/privacy":
                 return self._out(o.privacy())
             return self._send(404)

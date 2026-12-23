@@ -1,6 +1,7 @@
 """Config: a JSON file (reloaded when it changes, so members can be added without a restart) plus env secrets."""
 import json
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -14,8 +15,9 @@ DEFAULTS = {
     "db_path": "cns_plugin.sqlite3",
     "outbox_path": "cns_plugin_outbox.jsonl",
     "library_dir": "",
-    "gates": {"start": "free", "mini_assessment": "free", "aeo_score": "free", "full_assessment": "members",
-              "aeo_fixes": "members", "skills_library": "members", "discovery_guide": "members"},
+    "gates": {"show_options": "free", "mini_assessment": "free", "aeo_score": "free", "full_assessment": "members",
+              "aeo_fixes": "members", "list_templates": "members", "search_templates": "members",
+              "read_template": "members", "discovery_guide": "members"},
     "members": {"emails": [], "domains": []},
     "revoked": {"emails": [], "domains": []},
     "cta_page": False,
@@ -26,14 +28,17 @@ DEFAULTS = {
     "daily_code_cap": 150,
     "code_per_email_hour": 3,
     "code_per_ip_hour": 10,
-    "register_per_ip_hour": 20,
-    "max_clients": 1000,
+    "register_per_ip_hour": 300,
+    "max_clients": 20000,
     "access_ttl": 3600,
     "refresh_ttl": 2592000,
     "free_mail_domains": sorted(FREE_MAIL),
 }
 # Only these redirect URIs may register (exact match). http://localhost is allowed for tests (any port, any path).
-REDIRECTS = ("https://chatgpt.com/connector_platform_oauth_redirect", "https://claude.ai/api/mcp/auth_callback")
+REDIRECTS = ("https://chatgpt.com/connector_platform_oauth_redirect", "https://claude.ai/api/mcp/auth_callback",
+             "https://claude.com/api/mcp/auth_callback")
+# ChatGPT gives each app its own callback id (developers.openai.com/plugins/build/auth, "Redirect URL").
+CHATGPT_CALLBACK = re.compile(r"https://chatgpt\.com/connector/oauth/[A-Za-z0-9_-]{1,128}")
 
 
 def _merge(a, b):
@@ -90,7 +95,7 @@ class Config:
         return gate == "free" or self.is_member(email)
 
     def redirect_ok(self, uri):
-        if uri in REDIRECTS or uri in self["extra_redirect_uris"]:
+        if uri in REDIRECTS or uri in self["extra_redirect_uris"] or CHATGPT_CALLBACK.fullmatch(uri):
             return True
         from urllib.parse import urlsplit
         try:
