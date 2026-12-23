@@ -287,6 +287,9 @@ class Unit(unittest.TestCase):
         # Eric 2026-12-23 "Split the jobs": no assessment tool here, one pointer to it, and an old call gets a clear error
         self.assertFalse([t["name"] for t in tools.TOOLS if "assessment" in t["name"] or "take over" in t["description"]])
         self.assertEqual(tools.START_TEXT.count(tools.MIN_URL), 1)
+        self.assertEqual(tools.START_TEXT.count(tools.WORKFLOW_PLUGIN_URL), 1)
+        i = json.loads((Path(__file__).resolve().parents[1] / "submission" / "plugin.json").read_text())["extensions"]["com.openai"]["interface"]
+        self.assertLessEqual(max(len(i["displayName"]), len(i["shortDescription"])), 30)   # directory limit
         r = self.app.plugin_for("m@acme.com").handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "mini_assessment", "arguments": {}}}, "m@acme.com")
         self.assertEqual(r["error"]["code"], -32602)
 

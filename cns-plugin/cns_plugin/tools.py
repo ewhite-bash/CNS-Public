@@ -12,7 +12,8 @@ from . import visibility
 
 MIN_URL = "https://cloudnsite.com/mini-assessment"
 SITE = "https://cloudnsite.com"
-ASSESSMENT = "To find office work AI could take over, use CloudNSite's separate workflow assessment: " + MIN_URL
+WORKFLOW_PLUGIN_URL = "https://chatgpt.com/plugins/plugin_asdk_app_6b2b23b578c48191b79114ad39b84bc2"   # CloudNSite Workflow Assessment, live in the directory
+ASSESSMENT = "To find office work AI could take over, add CloudNSite Workflow Assessment in ChatGPT: " + WORKFLOW_PLUGIN_URL + "\nNot in ChatGPT? Take it on our site: " + MIN_URL
 # OpenAI plugin guideline 5.1: say why it is unavailable and link to information only, never a checkout or an upgrade push.
 LOCKED = "This one is locked. It is for CloudNSite members, and your email is not on the member list.\nAbout CloudNSite: " + SITE
 PROTOCOL, SUPPORTED = "2025-06-18", ("2025-06-18", "2025-03-26", "2024-11-05")
@@ -33,12 +34,12 @@ TOOLS = [
           "Lists what this plugin does: score a website for AI search, test whether AI assistants name the business, and ready-made templates. "
           "Use when someone asks what CloudNSite offers.", {}),
     _tool("aeo_score", "AI Readiness score for a website",
-          "Reads up to 5 pages of a public website and scores how well AI assistants can reach, read and understand it. Explains every lost "
-          "point with evidence and the page. Does not measure whether assistants recommend the business. Use for: Is my website ready for AI search?",
+          "Use this when a business owner asks if AI can read their website, or how to show up in ChatGPT or AI search. Fetches and scores up to 5 public pages, "
+          "with evidence for every lost point. Does not measure whether assistants name the business.",
           {"url": {"type": "string", "description": "The business website, for example https://example.com"}}, ["url"], ANN_WEB),
     _tool("get_visibility_questions", "Questions for an AI visibility test",
-          "Returns 5 customer questions that do not name the business, to search one by one before score_visibility. "
-          "Use for: Does AI recommend my business? Which competitors does AI name instead?",
+          "Use this when someone asks if their business shows up in ChatGPT, if AI recommends them, or which competitors AI names instead. "
+          "Returns 5 customer questions that leave the name out, to search one by one before score_visibility.",
           {"service": {"type": "string", "description": "What customers search for, for example parking lot striping"},
            "place": {"type": "string", "description": "City or area, for example Atlanta, GA"},
            "customer": {"type": "string", "description": "Optional type of customer, for example property managers"}}, ["service", "place"]),
