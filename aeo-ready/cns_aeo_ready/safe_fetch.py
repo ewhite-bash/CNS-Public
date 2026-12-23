@@ -6,6 +6,7 @@ every redirect is checked again, at most 3 redirects, 8 s timeout per request, 1
 """
 import http.client
 import ipaddress
+import os
 import socket
 import ssl
 from urllib.parse import urljoin, urlsplit
@@ -25,10 +26,17 @@ class FetchError(Exception):
     pass
 
 
+# The hosting server's own public addresses (env AEO_BLOCKED_IPS, comma separated): a hosted checker must never
+# fetch its own host, which would expose routes that are only meant to be reached locally or through a proxy.
+BLOCKED_IPS = {s.strip() for s in os.environ.get("AEO_BLOCKED_IPS", "").split(",") if s.strip()}
+
+
 def ip_allowed(ip):
     """True only for a public, globally routable address (IPv4 or IPv6)."""
     if isinstance(ip, str):
         ip = ipaddress.ip_address(ip.split("%")[0])
+    if str(ip) in BLOCKED_IPS:
+        return False
     if ip.version == 6:
         if ip.ipv4_mapped is not None:
             return ip_allowed(ip.ipv4_mapped)

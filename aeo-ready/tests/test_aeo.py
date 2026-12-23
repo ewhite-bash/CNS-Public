@@ -1,3 +1,4 @@
+import unittest
 import json, socket, sys, unittest
 from pathlib import Path
 from unittest import mock
@@ -161,3 +162,15 @@ class Rpc(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BlockedHostTest(unittest.TestCase):
+    def test_own_host_blocked(self):
+        from cns_aeo_ready import safe_fetch
+        safe_fetch.BLOCKED_IPS.add("93.184.216.34")
+        try:
+            self.assertFalse(safe_fetch.ip_allowed("93.184.216.34"))
+            self.assertTrue(safe_fetch.ip_allowed("93.184.216.35"))
+        finally:
+            safe_fetch.BLOCKED_IPS.discard("93.184.216.34")
+
